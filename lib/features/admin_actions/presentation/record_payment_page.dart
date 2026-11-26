@@ -1,0 +1,338 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../data/models/member_model.dart';
+import '../../../data/models/mandal_model.dart';
+import '../../../data/models/cycle_model.dart';
+import '../../../data/repositories/repository_provider.dart';
+import '../../dashboard/presentation/mandal_home_page.dart';
+
+class RecordPaymentPage extends ConsumerStatefulWidget {
+  const RecordPaymentPage({
+    super.key,
+    required this.mandalId,
+    this.preselectedMemberId,
+  });
+
+  final String mandalId;
+  final String? preselectedMemberId;
+
+  @override
+  ConsumerState<RecordPaymentPage> createState() => _RecordPaymentPageState();
+}
+
+class _RecordPaymentPageState extends ConsumerState<RecordPaymentPage> {
+  final _formKey = GlobalKey<FormState>();
+  String? _selectedMemberId;
+  final _contributionController = TextEditingController();
+  final _interestController = TextEditingController();
+  final _principalRepayController = TextEditingController(text: '0');
+  final _remarksController = TextEditingController();
+  String _paymentMode = 'CASH';
+  bool _isLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedMemberId = widget.preselectedMemberId;
+  }
+
+  @override
+  void dispose() {
+    _contributionController.dispose();
+    _interestController.dispose();
+    _principalRepayController.dispose();
+    _remarksController.dispose();
+    super.dispose();
+  }
+
+  void _onMemberSelected(MemberModel member, MandalModel mandal, CycleModel cycle) {
+    setState(() {
+      _selectedMemberId = member.id;
+      final expectedContribution = member.unitsCount * mandal.baseUnitAmount * cycle.multiplier;
+      _contributionController.text = expectedContribution.toInt().toString();
+
+      if (member.activeLoanPrincipal > 0) {
+        final monthlyInterest = member.activeLoanPrincipal * (mandal.monthlyInterestRate / 100);
+        _interestController.text = monthlyInterest.toInt().toString();
+      } else {
+        _interestController.text = '0';
+      }
+    });
+  }
+
+  Future<void> _handleSubmit(CycleModel cycle) async {
+    if (!_formKey.currentState!.validate() || _selectedMemberId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please select a member')),
+      );
+      return;
+    }
+
+    setState(() => _isLoading = true);
+
+    try {
+      final repo = ref.read(mandalRepositoryProvider);
+      await repo.recordPayment(
+        mandalId: widget.mandalId,
+        cycleId: cycle.id,
+        memberId: _selectedMemberId!,
+        contributionAmount: double.parse(_contributionController.text.trim()),
+        loanInterestAmount: double.parse(_interestController.text.trim()),
+        loanPrincipalRepaid: double.parse(_principalRepayController.text.trim()),
+        paymentMode: _paymentMode,
+        remarks: _remarksController.text.trim().isEmpty ? null : _remarksController.text.trim(),
+      );
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            backgroundColor: AppTheme.primaryGreen,
+            content: Text('Payment recorded successfully!'),
+          ),
+        );
+        context.pop();
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error recording payment: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mandalAsync = ref.watch(mandalDetailsProvider(widget.mandalId));
+    final membersAsync = ref.watch(mandalMembersProvider(widget.mandalId));
+    final cycleAsync = ref.watch(currentCycleProvider(widget.mandalId));
+
+    if (mandalAsync.isLoading || membersAsync.isLoading || cycleAsync.isLoading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+
+    final mandal = mandalAsync.value!;
+    final members = membersAsync.value ?? [];
+    final cycle = cycleAsync.value!;
+
+    // Auto select first or preselected member
+    if (_selectedMemberId == null && members.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _onMemberSelected(members.first, mandal, cycle);
+      });
+    }
+
+    final selectedMember = members.firstWhere(
+      (m) => m.id == _selectedMemberId,
+      orElse: () => members.isNotEmpty ? members.first : const MemberModel(
+        id: '',
+        mandalId: '',
+        userId: '',
+        name: '',
+        phoneNumber: '',
+        unitsCount: 1,
+        role: 'MEMBER',
+      ),
+    );
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Record Collection (જમા નોંધણી)'),
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Member Selection
+              const Text(
+                'Select Member',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+              ),
+              const SizedBox(height: 6),
+              DropdownButtonFormField<String>(
+                value: _selectedMemberId,
+                items: members.map((m) {
+                  return DropdownMenuItem<String>(
+                    value: m.id,
+                    child: Text('${m.name} (${m.unitsCount} names)'),
+                  );
+                }).toList(),
+                onChanged: (id) {
+                  if (id != null) {
+                    final m = members.firstWhere((x) => x.id == id);
+                    _onMemberSelected(m, mandal, cycle);
+                  }
+                },
+                decoration: const InputDecoration(
+                  prefixIcon: Icon(Icons.person),
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // Member status banner
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppTheme.lightGreen,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      '${selectedMember.unitsCount} Names • Base: ₹${mandal.baseUnitAmount.toInt()}',
+                      style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                    ),
+                    if (selectedMember.activeLoanPrincipal > 0)
+                      Text(
+                        'Active Loan: ₹${selectedMember.activeLoanPrincipal.toInt()}',
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.orange.shade900),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              // Monthly Contribution
+              TextFormField(
+                controller: _contributionController,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: 'Monthly Contribution (માસિક હપ્તો)',
+                  prefixText: '₹ ',
+                  prefixIcon: const Icon(Icons.currency_rupee),
+                  helperText: '${selectedMember.unitsCount} units × ₹${mandal.baseUnitAmount.toInt()} × ${cycle.multiplier}x multiplier',
+                ),
+                validator: (v) {
+                  final n = double.tryParse(v ?? '');
+                  if (n == null || n < 0) return 'Invalid amount';
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+
+              // Loan Interest (1.5% calculation on remaining principal)
+              TextFormField(
+                controller: _interestController,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: 'Loan Interest (વ્યાજની રકમ - ${mandal.monthlyInterestRate}%)',
+                  prefixText: '₹ ',
+                  prefixIcon: const Icon(Icons.percent),
+                  helperText: selectedMember.activeLoanPrincipal > 0
+                      ? '${mandal.monthlyInterestRate}% on remaining ₹${selectedMember.activeLoanPrincipal.toInt()}'
+                      : 'No active loans for this member',
+                ),
+                validator: (v) {
+                  final n = double.tryParse(v ?? '');
+                  if (n == null || n < 0) return 'Invalid amount';
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+
+              // Optional: Principal Repayment
+              if (selectedMember.activeLoanPrincipal > 0) ...[
+                TextFormField(
+                  controller: _principalRepayController,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: 'Principal Repayment (મુદ્દલ પરત - વૈકલ્પિક)',
+                    prefixText: '₹ ',
+                    prefixIcon: const Icon(Icons.savings_outlined),
+                    helperText: 'Max principal: ₹${selectedMember.activeLoanPrincipal.toInt()}',
+                  ),
+                  validator: (v) {
+                    final n = double.tryParse(v ?? '');
+                    if (n == null || n < 0) return 'Invalid amount';
+                    if (n > selectedMember.activeLoanPrincipal) {
+                      return 'Cannot exceed remaining principal';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+              ],
+
+              // Payment Mode Selector
+              const Text(
+                'Payment Mode (ચુકવણી પદ્ધતિ)',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  _modeChip('CASH', 'Cash (રોકડ)', Icons.money),
+                  const SizedBox(width: 8),
+                  _modeChip('UPI', 'UPI / QR', Icons.qr_code),
+                  const SizedBox(width: 8),
+                  _modeChip('BANK_TRANSFER', 'Bank', Icons.account_balance),
+                ],
+              ),
+              const SizedBox(height: 16),
+
+              // Remarks
+              TextFormField(
+                controller: _remarksController,
+                decoration: const InputDecoration(
+                  labelText: 'Remarks / Notes (નોંધ)',
+                  hintText: 'e.g. Paid in cash at Denis house',
+                  prefixIcon: Icon(Icons.note_alt_outlined),
+                ),
+              ),
+              const SizedBox(height: 32),
+
+              ElevatedButton(
+                onPressed: _isLoading ? null : () => _handleSubmit(cycle),
+                child: _isLoading
+                    ? const CircularProgressIndicator(color: Colors.white)
+                    : const Text('Record Payment (જમા કરો)'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _modeChip(String mode, String label, IconData icon) {
+    final isSelected = _paymentMode == mode;
+    return Expanded(
+      child: InkWell(
+        onTap: () => setState(() => _paymentMode = mode),
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(
+            color: isSelected ? AppTheme.primaryGreen : Colors.white,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: isSelected ? AppTheme.primaryGreen : Colors.grey.shade300,
+            ),
+          ),
+          child: Column(
+            children: [
+              Icon(icon, size: 18, color: isSelected ? Colors.white : AppTheme.textDark),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                  color: isSelected ? Colors.white : AppTheme.textDark,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
