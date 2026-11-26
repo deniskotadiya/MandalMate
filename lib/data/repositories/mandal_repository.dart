@@ -12,6 +12,11 @@ abstract class MandalRepository {
   Future<UserModel> verifyOtp(String phoneNumber, String otp);
   Future<UserModel?> getCurrentUser();
 
+  // Phone number change with verification
+  Future<bool> checkPhoneNumberRegistered(String fullPhoneNumber);
+  Future<void> requestChangePhoneOtp(String newPhoneNumber);
+  Future<UserModel> verifyAndChangePhoneNumber(String newPhoneNumber, String otp);
+
   Future<List<MandalModel>> getMyMandals();
   Future<MandalModel> getMandalDetails(String mandalId);
   Future<MandalModel> createMandal({

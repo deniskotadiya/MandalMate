@@ -6,6 +6,9 @@ class ApiEndpoints {
   static const String requestOtp = '/auth/request-otp';
   static const String verifyOtp = '/auth/verify-otp';
   static const String currentUser = '/users/me';
+  static const String checkPhone = '/users/check-phone';
+  static const String requestChangePhoneOtp = '/users/change-phone/request-otp';
+  static const String verifyChangePhoneOtp = '/users/change-phone/verify';
 
   // Mandals
   static const String mandals = '/mandals';

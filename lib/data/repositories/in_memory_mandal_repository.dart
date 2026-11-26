@@ -14,8 +14,16 @@ class InMemoryMandalRepository implements MandalRepository {
     id: 'user-denis',
     phoneNumber: '+91 98765 43210',
     name: 'Denis Patel',
-    upiId: 'denis@upi',
   );
+
+  // Set of already registered phone numbers across the app
+  final Set<String> _registeredPhoneNumbers = {
+    '+91 98765 43210', // Current User (Denis Patel)
+    '+91 98222 11111', // Bhavin Shah
+    '+91 98333 22222', // Chirag Desai
+    '+91 98444 33333', // Amit Prajapati
+    '+91 98111 00000', // Rajesh Bhai
+  };
 
   final List<MandalModel> _mandals = [
     const MandalModel(
@@ -204,13 +212,79 @@ class InMemoryMandalRepository implements MandalRepository {
       id: 'user-denis',
       phoneNumber: phoneNumber,
       name: 'Denis Patel',
-      upiId: 'denis@upi',
     );
     return _currentUser!;
   }
 
   @override
   Future<UserModel?> getCurrentUser() async => _currentUser;
+
+  @override
+  Future<bool> checkPhoneNumberRegistered(String fullPhoneNumber) async {
+    await Future.delayed(const Duration(milliseconds: 250));
+    final normalized = fullPhoneNumber.replaceAll(' ', '');
+    for (final reg in _registeredPhoneNumbers) {
+      if (reg.replaceAll(' ', '') == normalized) {
+        // If it belongs to someone else, it is considered already registered
+        if (_currentUser != null && _currentUser!.phoneNumber.replaceAll(' ', '') == normalized) {
+          return false; // same number as current user
+        }
+        return true; // registered by someone else
+      }
+    }
+    return false;
+  }
+
+  @override
+  Future<void> requestChangePhoneOtp(String newPhoneNumber) async {
+    await Future.delayed(const Duration(milliseconds: 300));
+    final isTaken = await checkPhoneNumberRegistered(newPhoneNumber);
+    if (isTaken) {
+      throw Exception('This phone number is already registered with another account in our app.');
+    }
+  }
+
+  @override
+  Future<UserModel> verifyAndChangePhoneNumber(String newPhoneNumber, String otp) async {
+    await Future.delayed(const Duration(milliseconds: 400));
+    final isTaken = await checkPhoneNumberRegistered(newPhoneNumber);
+    if (isTaken) {
+      throw Exception('This phone number is already registered with another account in our app.');
+    }
+
+    if (_currentUser != null) {
+      _registeredPhoneNumbers.remove(_currentUser!.phoneNumber);
+      _registeredPhoneNumbers.add(newPhoneNumber);
+
+      _currentUser = UserModel(
+        id: _currentUser!.id,
+        phoneNumber: newPhoneNumber,
+        name: _currentUser!.name,
+      );
+
+      // Also update member phone number in all mandals
+      _members.forEach((_, list) {
+        for (int i = 0; i < list.length; i++) {
+          if (list[i].userId == _currentUser!.id) {
+            list[i] = MemberModel(
+              id: list[i].id,
+              mandalId: list[i].mandalId,
+              userId: list[i].userId,
+              name: list[i].name,
+              phoneNumber: newPhoneNumber,
+              unitsCount: list[i].unitsCount,
+              role: list[i].role,
+              activeLoanPrincipal: list[i].activeLoanPrincipal,
+              totalContributed: list[i].totalContributed,
+              upiId: list[i].upiId,
+            );
+          }
+        }
+      });
+    }
+
+    return _currentUser!;
+  }
 
   @override
   Future<List<MandalModel>> getMyMandals() async {

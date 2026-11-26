@@ -7,7 +7,7 @@ class PaymentModel {
   final double contributionAmount;
   final double loanInterestAmount;
   final double loanPrincipalRepaid;
-  final String paymentMode; // 'CASH', 'UPI', 'BANK_TRANSFER'
+  final String paymentMode; // 'CASH' (Offline physical cash)
   final String status; // 'PAID', 'PARTIAL', 'PENDING'
   final DateTime recordedAt;
   final String? remarks;

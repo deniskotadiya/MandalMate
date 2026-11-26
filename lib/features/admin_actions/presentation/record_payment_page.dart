@@ -7,6 +7,7 @@ import '../../../data/models/mandal_model.dart';
 import '../../../data/models/cycle_model.dart';
 import '../../../data/repositories/repository_provider.dart';
 import '../../dashboard/presentation/mandal_home_page.dart';
+import '../../notifications/data/notifications_provider.dart';
 
 class RecordPaymentPage extends ConsumerStatefulWidget {
   const RecordPaymentPage({
@@ -29,7 +30,7 @@ class _RecordPaymentPageState extends ConsumerState<RecordPaymentPage> {
   final _interestController = TextEditingController();
   final _principalRepayController = TextEditingController(text: '0');
   final _remarksController = TextEditingController();
-  String _paymentMode = 'CASH';
+  final String _paymentMode = 'CASH';
   bool _isLoading = false;
 
   @override
@@ -83,6 +84,13 @@ class _RecordPaymentPageState extends ConsumerState<RecordPaymentPage> {
         loanPrincipalRepaid: double.parse(_principalRepayController.text.trim()),
         paymentMode: _paymentMode,
         remarks: _remarksController.text.trim().isEmpty ? null : _remarksController.text.trim(),
+      );
+
+      ref.read(notificationsProvider.notifier).addNotification(
+        mandalId: widget.mandalId,
+        title: '✅ Monthly Payment Received',
+        message: '₹${_contributionController.text.trim()} contribution recorded via $_paymentMode.',
+        type: 'PAYMENT_COLLECTED',
       );
 
       if (mounted) {
@@ -183,8 +191,10 @@ class _RecordPaymentPageState extends ConsumerState<RecordPaymentPage> {
                   color: AppTheme.lightGreen,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  spacing: 8,
+                  runSpacing: 4,
                   children: [
                     Text(
                       '${selectedMember.unitsCount} Names • Base: ₹${mandal.baseUnitAmount.toInt()}',
@@ -261,20 +271,36 @@ class _RecordPaymentPageState extends ConsumerState<RecordPaymentPage> {
                 const SizedBox(height: 16),
               ],
 
-              // Payment Mode Selector
-              const Text(
-                'Payment Mode (ચુકવણી પદ્ધતિ)',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  _modeChip('CASH', 'Cash (રોકડ)', Icons.money),
-                  const SizedBox(width: 8),
-                  _modeChip('UPI', 'UPI / QR', Icons.qr_code),
-                  const SizedBox(width: 8),
-                  _modeChip('BANK_TRANSFER', 'Bank', Icons.account_balance),
-                ],
+              // Payment Mode Display (Strictly Cash)
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppTheme.primaryGreen.withOpacity(0.08),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: AppTheme.primaryGreen.withOpacity(0.3)),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.payments_outlined, color: AppTheme.primaryGreen, size: 24),
+                    SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Payment Mode: CASH ONLY (રોકડ રકમ)',
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppTheme.primaryGreen),
+                          ),
+                          SizedBox(height: 2),
+                          Text(
+                            'Mandal offline collection: all members contribute in physical cash.',
+                            style: TextStyle(fontSize: 11, color: AppTheme.textMuted),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 16),
 
@@ -283,7 +309,7 @@ class _RecordPaymentPageState extends ConsumerState<RecordPaymentPage> {
                 controller: _remarksController,
                 decoration: const InputDecoration(
                   labelText: 'Remarks / Notes (નોંધ)',
-                  hintText: 'e.g. Paid in cash at Denis house',
+                  hintText: 'e.g. Paid in cash at monthly meeting',
                   prefixIcon: Icon(Icons.note_alt_outlined),
                 ),
               ),
@@ -294,40 +320,6 @@ class _RecordPaymentPageState extends ConsumerState<RecordPaymentPage> {
                 child: _isLoading
                     ? const CircularProgressIndicator(color: Colors.white)
                     : const Text('Record Payment (જમા કરો)'),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _modeChip(String mode, String label, IconData icon) {
-    final isSelected = _paymentMode == mode;
-    return Expanded(
-      child: InkWell(
-        onTap: () => setState(() => _paymentMode = mode),
-        borderRadius: BorderRadius.circular(8),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          decoration: BoxDecoration(
-            color: isSelected ? AppTheme.primaryGreen : Colors.white,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: isSelected ? AppTheme.primaryGreen : Colors.grey.shade300,
-            ),
-          ),
-          child: Column(
-            children: [
-              Icon(icon, size: 18, color: isSelected ? Colors.white : AppTheme.textDark),
-              const SizedBox(height: 4),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                  color: isSelected ? Colors.white : AppTheme.textDark,
-                ),
               ),
             ],
           ),

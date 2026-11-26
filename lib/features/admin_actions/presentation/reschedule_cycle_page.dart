@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/repositories/repository_provider.dart';
+import '../../notifications/data/notifications_provider.dart';
 import '../../dashboard/presentation/mandal_home_page.dart';
 
 class RescheduleCyclePage extends ConsumerStatefulWidget {
@@ -37,6 +38,15 @@ class _RescheduleCyclePageState extends ConsumerState<RescheduleCyclePage> {
         newMeetingDate: _newDate,
         multiplier: _isDoubleMonth ? 2 : 1,
         notes: _notesController.text.trim().isEmpty ? null : _notesController.text.trim(),
+      );
+
+      ref.read(notificationsProvider.notifier).addNotification(
+        mandalId: widget.mandalId,
+        title: _isDoubleMonth ? '⚠️ 2X Double Amount Announced' : '📅 Meeting Date Changed',
+        message: _isDoubleMonth
+            ? 'Admin announced 2X double submission advance! Meeting on ${DateFormat("dd MMM yyyy").format(_newDate)}. ${_notesController.text.trim()}'
+            : 'Admin changed collection date to ${DateFormat("dd MMM yyyy").format(_newDate)}. ${_notesController.text.trim()}',
+        type: _isDoubleMonth ? 'DOUBLE_AMOUNT' : 'DATE_CHANGED',
       );
 
       if (mounted) {

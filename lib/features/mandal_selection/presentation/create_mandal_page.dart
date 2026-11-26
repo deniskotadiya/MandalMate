@@ -66,6 +66,8 @@ class _CreateMandalPageState extends ConsumerState<CreateMandalPage> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Create New Mandal (નવું મંડળ બનાવો)'),
@@ -77,14 +79,14 @@ class _CreateMandalPageState extends ConsumerState<CreateMandalPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Mandal Rules & Configuration',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.textDark),
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: isDark ? Colors.white : AppTheme.textDark),
               ),
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 'Configure base monthly amount, interest rate, and your personal units.',
-                style: TextStyle(fontSize: 13, color: AppTheme.textMuted),
+                style: TextStyle(fontSize: 13, color: isDark ? const Color(0xFFD1D5DB) : AppTheme.textMuted),
               ),
               const SizedBox(height: 20),
 
@@ -175,9 +177,9 @@ class _CreateMandalPageState extends ConsumerState<CreateMandalPage> {
                       ],
                     ),
                     const SizedBox(height: 6),
-                    const Text(
+                    Text(
                       'As the Admin running this mandal, how many names (units) will you personally take?',
-                      style: TextStyle(fontSize: 12, color: AppTheme.textDark),
+                      style: TextStyle(fontSize: 12, color: isDark ? const Color(0xFFD1D5DB) : AppTheme.textDark),
                     ),
                     const SizedBox(height: 12),
                     TextFormField(

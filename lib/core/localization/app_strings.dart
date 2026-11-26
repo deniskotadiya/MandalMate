@@ -1,0 +1,273 @@
+import 'app_language.dart';
+
+class AppStrings {
+  static const Map<String, Map<AppLanguage, String>> _localized = {
+    // App Brand
+    'appName': {
+      AppLanguage.english: 'MandalMate',
+      AppLanguage.gujarati: 'મંડળમેટ',
+      AppLanguage.hindi: 'मंडलमेट',
+    },
+    'appTagline': {
+      AppLanguage.english: 'Group Savings & Community Credit',
+      AppLanguage.gujarati: 'સૌનો સાથ, સૌની બચત (બચત મંડળ)',
+      AppLanguage.hindi: 'सबका साथ, सबकी बचत (बचत मंडल)',
+    },
+
+    // Onboarding 1
+    'onboarding1Title': {
+      AppLanguage.english: 'Group Savings Made Simple',
+      AppLanguage.gujarati: 'બચત મંડળ બન્યું સરળ',
+      AppLanguage.hindi: 'बचत मंडल हुआ आसान',
+    },
+    'onboarding1Desc': {
+      AppLanguage.english:
+          'Contribute a fixed monthly amount (e.g. ₹1,000) with trusted friends without pen, paper, or confusion.',
+      AppLanguage.gujarati:
+          'મિત્રો સાથે દર મહિને નિયત રકમ (દા.ત. ₹૧,૦૦૦) જમા કરો, ચોપડા અને હિસાબની કોઈ ચિંતા વગર.',
+      AppLanguage.hindi:
+          'दोस्तों के साथ हर महीने तय राशि (उदा. ₹1,000) जमा करें, बिना किसी कागज़ या हिसाब की उलझन के।',
+    },
+
+    // Onboarding 2
+    'onboarding2Title': {
+      AppLanguage.english: 'Multi-Name & Share Units',
+      AppLanguage.gujarati: 'નામ અને ભાગની સુવિધા',
+      AppLanguage.hindi: 'नाम और शेयर की सुविधा',
+    },
+    'onboarding2Desc': {
+      AppLanguage.english:
+          'One member can take multiple names (e.g. Denis takes 5 names = ₹5,000/month). Payouts are unit-based.',
+      AppLanguage.gujarati:
+          'એક સભ્ય એકથી વધુ નામ લખાવી શકે છે (દા.ત. ડેનિસ ૫ નામ = ₹૫,૦૦૦/મહિને). દરેક નામ પર નફો મળે છે.',
+      AppLanguage.hindi:
+          'एक सदस्य कई नाम ले सकता है (जैसे डेनिस 5 नाम = ₹5,000/माह)। हर शेयर पर समान लाभ मिलता है।',
+    },
+
+    // Onboarding 3
+    'onboarding3Title': {
+      AppLanguage.english: 'Need-Based Loans at 1.5%',
+      AppLanguage.gujarati: '૧.૫% માસિક વ્યાજે ધિરાણ',
+      AppLanguage.hindi: '1.5% मासिक ब्याज पर ऋण',
+    },
+    'onboarding3Desc': {
+      AppLanguage.english:
+          'Need money? Borrow from the pool at 1.5% monthly interest. Repay flexibly; interest drops as principal reduces.',
+      AppLanguage.gujarati:
+          'નાણાંની જરૂર છે? પૂલમાંથી ૧.૫% વ્યાજે લોન લો. મુદ્દલ જમા કરતાં વ્યાજ માત્ર બાકી રકમ પર જ ગણાય છે.',
+      AppLanguage.hindi:
+          'पैसों की ज़रूरत है? 1.5% ब्याज पर लोन लें। मूलधन लौटाने पर ब्याज केवल बची राशि पर ही लगेगा।',
+    },
+
+    // Onboarding 4
+    'onboarding4Title': {
+      AppLanguage.english: 'Flexible Dates & Double Months',
+      AppLanguage.gujarati: 'તારીખ બદલો અને ડબલ મહિનો',
+      AppLanguage.hindi: 'तारीख बदलाव और डबल महीना',
+    },
+    'onboarding4Desc': {
+      AppLanguage.english:
+          'Admins can postpone collection meetings and schedule 2x double advance collections for festivals easily.',
+      AppLanguage.gujarati:
+          'સંચાલક સરળતાથી મિટિંગ તારીખ બદલી શકે છે અને તહેવાર વખતે ૨ મહિનાનો એડવાન્સ હપ્તો રાખી શકે છે.',
+      AppLanguage.hindi:
+          'व्यवस्थापक आसानी से बैठक की तारीख बदल सकते हैं और त्योहारों पर 2 गुना एडवांस जमा रख सकते हैं।',
+    },
+
+    // Onboarding 5
+    'onboarding5Title': {
+      AppLanguage.english: 'Fair Final Settlement',
+      AppLanguage.gujarati: 'સમાપ્તિ અને સમાન વહેંચણી',
+      AppLanguage.hindi: 'पारदर्शी अंतिम निपटान',
+    },
+    'onboarding5Desc': {
+      AppLanguage.english:
+          'At the end of 3 or 5 years, total pool capital and accumulated interest are distributed strictly per unit share.',
+      AppLanguage.gujarati:
+          '૩ કે ૫ વર્ષ પછી, જમા થયેલી રકમ અને ઉપજેલું કુલ વ્યાજ દરેક સભ્યના ભાગ (નામ) મુજબ સમાન વહેંચાય છે.',
+      AppLanguage.hindi:
+          '3 या 5 साल पूरे होने पर कुल जमा और कमाया हुआ ब्याज सभी सदस्यों में उनके शेयर अनुसार बंटता है।',
+    },
+
+    // Common Buttons
+    'next': {
+      AppLanguage.english: 'Next',
+      AppLanguage.gujarati: 'આગળ વધો',
+      AppLanguage.hindi: 'आगे बढ़ें',
+    },
+    'skip': {
+      AppLanguage.english: 'Skip',
+      AppLanguage.gujarati: 'છોડી દો',
+      AppLanguage.hindi: 'छोड़ें',
+    },
+    'getStarted': {
+      AppLanguage.english: 'Get Started',
+      AppLanguage.gujarati: 'શરૂ કરો',
+      AppLanguage.hindi: 'शुरू करें',
+    },
+
+    // Auth & Phone
+    'enterMobile': {
+      AppLanguage.english: 'Enter Mobile Number',
+      AppLanguage.gujarati: 'મોબાઇલ નંબર દાખલ કરો',
+      AppLanguage.hindi: 'मोबाइल नंबर दर्ज करें',
+    },
+    'sendOtp': {
+      AppLanguage.english: 'Get OTP',
+      AppLanguage.gujarati: 'ઓટીપી મેળવો',
+      AppLanguage.hindi: 'ओटीपी प्राप्त करें',
+    },
+    'verifyOtp': {
+      AppLanguage.english: 'Verify & Continue',
+      AppLanguage.gujarati: 'ચકાસો અને આગળ વધો',
+      AppLanguage.hindi: 'सत्यापित करें और आगे बढ़ें',
+    },
+    'simSuggested': {
+      AppLanguage.english: 'Continue with SIM number',
+      AppLanguage.gujarati: 'સિમ નંબર સાથે આગળ વધો',
+      AppLanguage.hindi: 'सिम नंबर के साथ जारी रखें',
+    },
+    'autoDetectingOtp': {
+      AppLanguage.english: 'Auto-detecting SMS OTP...',
+      AppLanguage.gujarati: 'ઓટીપી આપમેળે ચકાસાય છે...',
+      AppLanguage.hindi: 'ओटीपी स्वतः पहचाना जा रहा है...',
+    },
+
+    // Dashboard
+    'myMandals': {
+      AppLanguage.english: 'My Mandals',
+      AppLanguage.gujarati: 'મારા મંડળો',
+      AppLanguage.hindi: 'मेरे मंडल',
+    },
+    'adminTab': {
+      AppLanguage.english: 'Admin',
+      AppLanguage.gujarati: 'એડમિન',
+      AppLanguage.hindi: 'व्यवस्थापक',
+    },
+    'memberTab': {
+      AppLanguage.english: 'Member',
+      AppLanguage.gujarati: 'સભ્ય',
+      AppLanguage.hindi: 'सदस्य',
+    },
+    'adminRole': {
+      AppLanguage.english: 'Admin (સંચાલક)',
+      AppLanguage.gujarati: 'સંચાલક (Admin)',
+      AppLanguage.hindi: 'व्यवस्थापक (Admin)',
+    },
+    'memberRole': {
+      AppLanguage.english: 'Member (સભ્ય)',
+      AppLanguage.gujarati: 'સભ્ય (Member)',
+      AppLanguage.hindi: 'सदस्य (Member)',
+    },
+    'adminMandals': {
+      AppLanguage.english: 'Mandals Managed by You',
+      AppLanguage.gujarati: 'તમે સંચાલિત મંડળો (Admin)',
+      AppLanguage.hindi: 'आपके प्रबंधित मंडल (Admin)',
+    },
+    'memberMandals': {
+      AppLanguage.english: 'Mandals You Have Joined',
+      AppLanguage.gujarati: 'જોડાયેલા મંડળો (Member)',
+      AppLanguage.hindi: 'जुड़े हुए मंडल (Member)',
+    },
+    'noAdminMandals': {
+      AppLanguage.english: "You haven't created any mandal yet. Tap below to start one!",
+      AppLanguage.gujarati: 'તમે હજુ કોઈ મંડળ બનાવ્યું નથી. નવું મંડળ બનાવવા નીચે ટેપ કરો!',
+      AppLanguage.hindi: 'आपने अभी तक कोई मंडल नहीं बनाया है। नया शुरू करने के लिए नीचे टैप करें!',
+    },
+    'noMemberMandals': {
+      AppLanguage.english: "You haven't joined any mandal yet. Tap below to join with an invite code!",
+      AppLanguage.gujarati: 'તમે હજુ કોઈ મંડળમાં જોડાયા નથી. કોડ વડે જોડાવા માટે નીચે ટેપ કરો!',
+      AppLanguage.hindi: 'आप अभी तक किसी मंडल में शामिल नहीं हुए हैं। कोड से जुड़ने के लिए नीचे टैप करें!',
+    },
+    'createMandal': {
+      AppLanguage.english: 'Create Mandal',
+      AppLanguage.gujarati: 'નવું મંડળ બનાવો',
+      AppLanguage.hindi: 'नया मंडल बनाएं',
+    },
+    'joinMandal': {
+      AppLanguage.english: 'Join by Code',
+      AppLanguage.gujarati: 'કોડથી જોડાઓ',
+      AppLanguage.hindi: 'कोड से जुड़ें',
+    },
+    'adminOverview': {
+      AppLanguage.english: 'Admin Overview',
+      AppLanguage.gujarati: 'વહીવટ (Admin)',
+      AppLanguage.hindi: 'प्रशासन (Admin)',
+    },
+    'myPassbook': {
+      AppLanguage.english: 'My Passbook',
+      AppLanguage.gujarati: 'મારી પાસબુક',
+      AppLanguage.hindi: 'मेरी पासबुक',
+    },
+    'totalDue': {
+      AppLanguage.english: 'TOTAL DUE THIS MONTH',
+      AppLanguage.gujarati: 'આ મહિને ભરવાની કુલ રકમ',
+      AppLanguage.hindi: 'इस महीने देय कुल राशि',
+    },
+    'poolCapital': {
+      AppLanguage.english: 'Total Capital Pool',
+      AppLanguage.gujarati: 'કુલ જમા ભંડોળ',
+      AppLanguage.hindi: 'कुल जमा फंड',
+    },
+    'activeLoans': {
+      AppLanguage.english: 'Active Loans Out',
+      AppLanguage.gujarati: 'બહાર ગયેલ ધિરાણ',
+      AppLanguage.hindi: 'कुल दिया गया ऋण',
+    },
+    'cashInHand': {
+      AppLanguage.english: 'Cash In Hand',
+      AppLanguage.gujarati: 'હાલ સિલક (રોકડ)',
+      AppLanguage.hindi: 'हाथ में नकद',
+    },
+    'interestEarned': {
+      AppLanguage.english: 'Interest Earned',
+      AppLanguage.gujarati: 'ઉપજેલું વ્યાજ',
+      AppLanguage.hindi: 'कमाया गया ब्याज',
+    },
+    'recordPayment': {
+      AppLanguage.english: 'Record Payment',
+      AppLanguage.gujarati: 'જમા નોંધણી',
+      AppLanguage.hindi: 'जमा प्रविष्टि',
+    },
+    'disburseLoan': {
+      AppLanguage.english: 'Disburse Loan',
+      AppLanguage.gujarati: 'ધિરાણ આપો',
+      AppLanguage.hindi: 'ऋण दें',
+    },
+    'repayLoan': {
+      AppLanguage.english: 'Repay Loan',
+      AppLanguage.gujarati: 'વ્યાજ/મુદ્દલ જમા',
+      AppLanguage.hindi: 'ब्याज/मूलधन जमा',
+    },
+    'finalSettlement': {
+      AppLanguage.english: 'Final Settlement',
+      AppLanguage.gujarati: 'સમાપ્તિ વહેંચણી',
+      AppLanguage.hindi: 'अंतिम बंटवारा',
+    },
+    'settings': {
+      AppLanguage.english: 'Settings',
+      AppLanguage.gujarati: 'સેટિંગ્સ',
+      AppLanguage.hindi: 'सेटिंग्स',
+    },
+    'changeLanguage': {
+      AppLanguage.english: 'Language',
+      AppLanguage.gujarati: 'ભાષા પસંદ કરો',
+      AppLanguage.hindi: 'भाषा चुनें',
+    },
+    'themeMode': {
+      AppLanguage.english: 'Dark Mode',
+      AppLanguage.gujarati: 'ડાર્ક મોડ',
+      AppLanguage.hindi: 'डार्क मोड',
+    },
+  };
+
+  static String get(String key, AppLanguage language) {
+    final entry = _localized[key];
+    if (entry == null) return key;
+    return entry[language] ?? entry[AppLanguage.english] ?? key;
+  }
+}
+
+extension AppStringsExt on AppLanguage {
+  String tr(String key) => AppStrings.get(key, this);
+}

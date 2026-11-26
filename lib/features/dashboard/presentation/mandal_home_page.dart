@@ -3,13 +3,19 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import '../../../core/network/network_status.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/localization/app_language.dart';
+import '../../../core/localization/app_strings.dart';
+import '../../../core/widgets/language_selector_button.dart';
 import '../../../data/models/mandal_model.dart';
 import '../../../data/models/member_model.dart';
 import '../../../data/models/cycle_model.dart';
 import '../../../data/models/dues_model.dart';
 import '../../../data/repositories/repository_provider.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../notifications/data/notifications_provider.dart';
+import '../../notifications/presentation/notifications_sheet.dart';
 
 final mandalDetailsProvider =
     FutureProvider.family.autoDispose<MandalModel, String>((ref, id) {
@@ -36,15 +42,51 @@ final myDuesProvider =
 });
 
 class MandalHomePage extends ConsumerStatefulWidget {
-  const MandalHomePage({super.key, required this.mandalId});
+  const MandalHomePage({
+    super.key,
+    required this.mandalId,
+    this.initialTabIndex = 0,
+  });
   final String mandalId;
+  final int initialTabIndex;
 
   @override
   ConsumerState<MandalHomePage> createState() => _MandalHomePageState();
 }
 
-class _MandalHomePageState extends ConsumerState<MandalHomePage> {
-  int _selectedTab = 0; // 0 = Admin Panel, 1 = My Member Passbook
+class _MandalHomePageState extends ConsumerState<MandalHomePage> with SingleTickerProviderStateMixin {
+  TabController? _tabController;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(
+      length: 2,
+      vsync: this,
+      initialIndex: widget.initialTabIndex.clamp(0, 1),
+    );
+  }
+
+  @override
+  void dispose() {
+    _tabController?.dispose();
+    super.dispose();
+  }
+
+  Future<void> _refreshAll() async {
+    ref.read(networkStatusProvider.notifier).startSync();
+    try {
+      await Future.wait([
+        ref.refresh(mandalDetailsProvider(widget.mandalId).future),
+        ref.refresh(mandalMembersProvider(widget.mandalId).future),
+        ref.refresh(currentCycleProvider(widget.mandalId).future),
+        ref.refresh(myDuesProvider(widget.mandalId).future),
+      ]);
+      ref.read(networkStatusProvider.notifier).completeSyncSuccess();
+    } catch (e) {
+      ref.read(networkStatusProvider.notifier).setSyncError(e.toString());
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -53,6 +95,8 @@ class _MandalHomePageState extends ConsumerState<MandalHomePage> {
     final cycleAsync = ref.watch(currentCycleProvider(widget.mandalId));
     final duesAsync = ref.watch(myDuesProvider(widget.mandalId));
     final authState = ref.watch(authProvider);
+    final unreadCount = ref.watch(unreadNotificationsCountProvider);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return mandalAsync.when(
       data: (mandal) {
@@ -79,8 +123,45 @@ class _MandalHomePageState extends ConsumerState<MandalHomePage> {
           appBar: AppBar(
             title: Text(mandal.name),
             actions: [
-              // Copy Invite Code Pill
-              TextButton.icon(
+              const LanguageSelectorButton(isLightBackground: false),
+              // Notifications Bell with Badge
+              IconButton(
+                icon: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    const Icon(Icons.notifications_outlined, size: 22),
+                    if (unreadCount > 0)
+                      Positioned(
+                        top: -3,
+                        right: -3,
+                        child: Container(
+                          padding: const EdgeInsets.all(3),
+                          decoration: const BoxDecoration(
+                            color: AppTheme.alertRed,
+                            shape: BoxShape.circle,
+                          ),
+                          constraints: const BoxConstraints(minWidth: 14, minHeight: 14),
+                          child: Text(
+                            '$unreadCount',
+                            style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                tooltip: 'Notifications',
+                onPressed: () => NotificationsSheet.show(context),
+              ),
+              IconButton(
+                icon: const Icon(Icons.settings),
+                tooltip: 'Settings',
+                onPressed: () => context.push('/settings'),
+              ),
+              // Share Invite Code
+              IconButton(
+                icon: const Icon(Icons.share, size: 20),
+                tooltip: 'Copy Invite Code: ${mandal.inviteCode}',
                 onPressed: () {
                   Clipboard.setData(ClipboardData(text: mandal.inviteCode));
                   ScaffoldMessenger.of(context).showSnackBar(
@@ -89,102 +170,63 @@ class _MandalHomePageState extends ConsumerState<MandalHomePage> {
                     ),
                   );
                 },
-                icon: const Icon(Icons.share, size: 16, color: Colors.white),
-                label: Text(
-                  mandal.inviteCode,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 12,
-                  ),
-                ),
-                style: TextButton.styleFrom(
-                  backgroundColor: Colors.white.withOpacity(0.18),
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 4),
             ],
             bottom: (isAdmin && isMember)
-                ? PreferredSize(
-                    preferredSize: const Size.fromHeight(48),
-                    child: Container(
-                      color: AppTheme.darkGreen,
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: InkWell(
-                              onTap: () => setState(() => _selectedTab = 0),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(vertical: 12),
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  border: Border(
-                                    bottom: BorderSide(
-                                      color: _selectedTab == 0
-                                          ? AppTheme.accentGold
-                                          : Colors.transparent,
-                                      width: 3,
-                                    ),
-                                  ),
-                                ),
-                                child: Text(
-                                  'Admin Overview (વહીવટ)',
-                                  style: TextStyle(
-                                    color: _selectedTab == 0 ? Colors.white : Colors.white70,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                          Expanded(
-                            child: InkWell(
-                              onTap: () => setState(() => _selectedTab = 1),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(vertical: 12),
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  border: Border(
-                                    bottom: BorderSide(
-                                      color: _selectedTab == 1
-                                          ? AppTheme.accentGold
-                                          : Colors.transparent,
-                                      width: 3,
-                                    ),
-                                  ),
-                                ),
-                                child: Text(
-                                  'My Passbook (${currentUserMember.unitsCount} Names)',
-                                  style: TextStyle(
-                                    color: _selectedTab == 1 ? Colors.white : Colors.white70,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
+                ? TabBar(
+                    controller: _tabController,
+                    indicatorColor: AppTheme.accentGold,
+                    indicatorWeight: 3.5,
+                    labelColor: Colors.white,
+                    unselectedLabelColor: Colors.white70,
+                    labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                    tabs: [
+                      const Tab(
+                        icon: Icon(Icons.admin_panel_settings_outlined, size: 18),
+                        text: 'Admin Overview (વહીવટ)',
                       ),
-                    ),
+                      Tab(
+                        icon: const Icon(Icons.menu_book, size: 18),
+                        text: 'My Passbook (${currentUserMember.unitsCount} Names)',
+                      ),
+                    ],
                   )
                 : null,
           ),
-          body: RefreshIndicator(
-            onRefresh: () async {
-              ref.refresh(mandalDetailsProvider(widget.mandalId));
-              ref.refresh(mandalMembersProvider(widget.mandalId));
-              ref.refresh(currentCycleProvider(widget.mandalId));
-              ref.refresh(myDuesProvider(widget.mandalId));
-            },
-            child: (isAdmin && !isMember)
-                ? _buildAdminView(context, mandal, members, cycleAsync.value)
-                : (!isAdmin && isMember)
-                    ? _buildMemberView(context, duesAsync.value, cycleAsync.value)
-                    : (_selectedTab == 0)
-                        ? _buildAdminView(context, mandal, members, cycleAsync.value)
-                        : _buildMemberView(context, duesAsync.value, cycleAsync.value),
+          body: Column(
+            children: [
+              // Global Offline / Sync Failure Warning Banner
+              const OfflineNoticeBanner(),
+
+              // Main Content (Smooth TabBarView for Dual-Role Users)
+              Expanded(
+                child: (isAdmin && !isMember)
+                    ? RefreshIndicator(
+                        onRefresh: _refreshAll,
+                        child: _buildAdminView(context, mandal, members, cycleAsync.value, isDark),
+                      )
+                    : (!isAdmin && isMember)
+                        ? RefreshIndicator(
+                            onRefresh: _refreshAll,
+                            child: _buildMemberView(context, mandal, duesAsync.value, cycleAsync.value, isDark),
+                          )
+                        : TabBarView(
+                            controller: _tabController,
+                            physics: const BouncingScrollPhysics(),
+                            children: [
+                              RefreshIndicator(
+                                onRefresh: _refreshAll,
+                                child: _buildAdminView(context, mandal, members, cycleAsync.value, isDark),
+                              ),
+                              RefreshIndicator(
+                                onRefresh: _refreshAll,
+                                child: _buildMemberView(context, mandal, duesAsync.value, cycleAsync.value, isDark),
+                              ),
+                            ],
+                          ),
+              ),
+            ],
           ),
         );
       },
@@ -193,7 +235,10 @@ class _MandalHomePageState extends ConsumerState<MandalHomePage> {
       ),
       error: (err, _) => Scaffold(
         appBar: AppBar(title: const Text('Mandal')),
-        body: Center(child: Text('Error loading mandal: $err')),
+        body: ErrorRetryView(
+          error: err.toString(),
+          onRetry: _refreshAll,
+        ),
       ),
     );
   }
@@ -204,11 +249,13 @@ class _MandalHomePageState extends ConsumerState<MandalHomePage> {
     MandalModel mandal,
     List<MemberModel> members,
     CycleModel? cycle,
+    bool isDark,
   ) {
     final dateFormat = DateFormat('dd MMM yyyy');
     final meetingDateStr = cycle != null ? dateFormat.format(cycle.meetingDate) : 'Pending';
 
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(16),
       children: [
         // Meeting Notice & Alert Banner
@@ -217,9 +264,9 @@ class _MandalHomePageState extends ConsumerState<MandalHomePage> {
             margin: const EdgeInsets.only(bottom: 16),
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppTheme.softGold,
+              color: isDark ? const Color(0xFF332608) : AppTheme.softGold,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: AppTheme.accentGold.withOpacity(0.6)),
+              border: Border.all(color: isDark ? const Color(0xFFB45309) : AppTheme.accentGold.withOpacity(0.6)),
             ),
             child: Row(
               children: [
@@ -231,11 +278,11 @@ class _MandalHomePageState extends ConsumerState<MandalHomePage> {
                     children: [
                       Text(
                         cycle.isDoubleMonth ? '⚠️ 2X DOUBLE COLLECTION MONTH' : 'NOTICE',
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: isDark ? const Color(0xFFFDE68A) : AppTheme.textDark),
                       ),
                       Text(
                         cycle.notes ?? 'Double advance collection for festival month.',
-                        style: const TextStyle(fontSize: 12),
+                        style: TextStyle(fontSize: 12, color: isDark ? const Color(0xFFFDE68A) : AppTheme.textDark),
                       ),
                     ],
                   ),
@@ -253,6 +300,7 @@ class _MandalHomePageState extends ConsumerState<MandalHomePage> {
                 value: '₹${mandal.totalPoolCollected.toInt()}',
                 color: AppTheme.primaryGreen,
                 icon: Icons.savings,
+                isDark: isDark,
               ),
             ),
             const SizedBox(width: 10),
@@ -262,6 +310,7 @@ class _MandalHomePageState extends ConsumerState<MandalHomePage> {
                 value: '₹${mandal.totalActiveLoans.toInt()}',
                 color: Colors.orange.shade800,
                 icon: Icons.request_quote,
+                isDark: isDark,
               ),
             ),
           ],
@@ -275,6 +324,7 @@ class _MandalHomePageState extends ConsumerState<MandalHomePage> {
                 value: '₹${mandal.cashInHand.toInt()}',
                 color: Colors.teal.shade700,
                 icon: Icons.account_balance_wallet,
+                isDark: isDark,
               ),
             ),
             const SizedBox(width: 10),
@@ -284,6 +334,7 @@ class _MandalHomePageState extends ConsumerState<MandalHomePage> {
                 value: '₹${mandal.totalInterestEarned.toInt()}',
                 color: AppTheme.accentGold,
                 icon: Icons.trending_up,
+                isDark: isDark,
               ),
             ),
           ],
@@ -340,9 +391,9 @@ class _MandalHomePageState extends ConsumerState<MandalHomePage> {
         const SizedBox(height: 20),
 
         // Quick Actions Grid
-        const Text(
+        Text(
           'Admin Actions (સંચાલન વિકલ્પો)',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.textDark),
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: isDark ? Colors.white : AppTheme.textDark),
         ),
         const SizedBox(height: 10),
         Row(
@@ -412,10 +463,13 @@ class _MandalHomePageState extends ConsumerState<MandalHomePage> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              'Members (${members.length}) • ${mandal.totalUnits} Total Units',
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            Expanded(
+              child: Text(
+                'Members (${members.length}) • ${mandal.totalUnits} Total Units',
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+              ),
             ),
+            const SizedBox(width: 8),
             Text(
               'Rate: ${mandal.monthlyInterestRate}% / mo',
               style: const TextStyle(fontSize: 12, color: AppTheme.textMuted, fontWeight: FontWeight.w600),
@@ -496,8 +550,10 @@ class _MandalHomePageState extends ConsumerState<MandalHomePage> {
   // ================= MEMBER PASSBOOK VIEW =================
   Widget _buildMemberView(
     BuildContext context,
+    MandalModel mandal,
     MemberDuesModel? dues,
     CycleModel? cycle,
+    bool isDark,
   ) {
     if (dues == null) {
       return const Center(child: CircularProgressIndicator());
@@ -507,6 +563,7 @@ class _MandalHomePageState extends ConsumerState<MandalHomePage> {
     final meetingDateStr = dateFormat.format(dues.nextMeetingDate);
 
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(16),
       children: [
         // Meeting Notice / Double submission banner
@@ -515,9 +572,9 @@ class _MandalHomePageState extends ConsumerState<MandalHomePage> {
             margin: const EdgeInsets.only(bottom: 16),
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: AppTheme.softGold,
+              color: isDark ? const Color(0xFF332608) : AppTheme.softGold,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppTheme.accentGold.withOpacity(0.7)),
+              border: Border.all(color: isDark ? const Color(0xFFB45309) : AppTheme.accentGold.withOpacity(0.7)),
             ),
             child: Row(
               children: [
@@ -529,11 +586,11 @@ class _MandalHomePageState extends ConsumerState<MandalHomePage> {
                     children: [
                       Text(
                         dues.isDoubleMonth ? '2X ADVANCE COLLECTION MONTH' : 'MEETING NOTICE',
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppTheme.textDark),
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: isDark ? const Color(0xFFFDE68A) : AppTheme.textDark),
                       ),
                       Text(
                         dues.meetingNotice ?? 'Double contribution scheduled by Admin.',
-                        style: const TextStyle(fontSize: 12, color: AppTheme.textDark),
+                        style: TextStyle(fontSize: 12, color: isDark ? const Color(0xFFFDE68A) : AppTheme.textDark),
                       ),
                     ],
                   ),
@@ -605,35 +662,137 @@ class _MandalHomePageState extends ConsumerState<MandalHomePage> {
               ),
               const Divider(color: Colors.white24, height: 24),
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Contribution Dues', style: TextStyle(color: Colors.white.withOpacity(0.7), fontSize: 11)),
-                      Text('₹${dues.contributionDue.toInt()} (${dues.unitsCount} × ₹${dues.baseAmount.toInt()})',
-                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13)),
-                    ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Contribution Dues', style: TextStyle(color: Colors.white.withOpacity(0.7), fontSize: 11)),
+                        Text('₹${dues.contributionDue.toInt()} (${dues.unitsCount} × ₹${dues.baseAmount.toInt()})',
+                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13)),
+                      ],
+                    ),
                   ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text('Loan Interest Due', style: TextStyle(color: Colors.white.withOpacity(0.7), fontSize: 11)),
-                      Text('₹${dues.totalLoanInterestDue.toInt()} (1.5% on balance)',
-                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13)),
-                    ],
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text('Loan Interest Due', style: TextStyle(color: Colors.white.withOpacity(0.7), fontSize: 11)),
+                        Text('₹${dues.totalLoanInterestDue.toInt()} (1.5% on balance)',
+                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13)),
+                      ],
+                    ),
                   ),
                 ],
               ),
             ],
           ),
         ),
+        const SizedBox(height: 20),
+
+        // ================= DEDICATED MEMBER UPDATES & RULES SECTION =================
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: isDark ? AppTheme.darkCard : Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: isDark ? const Color(0xFF26473B) : const Color(0xFFE5E7EB)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.feed_outlined, color: isDark ? AppTheme.accentGold : AppTheme.primaryGreen, size: 20),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Mandal Live Rules & Status',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 15,
+                          color: isDark ? Colors.white : AppTheme.textDark,
+                        ),
+                      ),
+                    ],
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: AppTheme.primaryGreen.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Text('Live Sync', style: TextStyle(fontSize: 10, color: AppTheme.primaryGreen, fontWeight: FontWeight.bold)),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Divider(height: 1, color: isDark ? const Color(0xFF26473B) : const Color(0xFFE5E7EB)),
+              const SizedBox(height: 12),
+
+              _ruleRow(
+                icon: Icons.calendar_today,
+                title: 'Current Collection Date',
+                value: meetingDateStr,
+                badge: cycle?.notes != null ? 'Changed by Admin' : 'Default ${mandal.defaultMeetingDay}th',
+                badgeColor: cycle?.notes != null ? Colors.orange.shade800 : AppTheme.primaryGreen,
+              ),
+              const SizedBox(height: 10),
+
+              _ruleRow(
+                icon: Icons.payments_outlined,
+                title: 'Amount Submission Mode',
+                value: dues.isDoubleMonth
+                    ? '2X DOUBLE ADVANCE (₹${(mandal.baseUnitAmount * 2).toInt()}/name)'
+                    : 'Standard Single (1X • ₹${mandal.baseUnitAmount.toInt()}/name)',
+                badge: dues.isDoubleMonth ? '2x Double Active' : 'Normal 1x',
+                badgeColor: dues.isDoubleMonth ? Colors.deepOrange : Colors.blue.shade700,
+              ),
+              const SizedBox(height: 10),
+
+              _ruleRow(
+                icon: Icons.percent,
+                title: 'Active Loan Interest Rate',
+                value: '${mandal.monthlyInterestRate}% / month',
+                badge: 'Only on Remaining Principal',
+                badgeColor: AppTheme.accentGold,
+              ),
+
+              if (cycle?.notes != null && cycle!.notes!.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: isDark ? const Color(0xFF332608) : AppTheme.softGold,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: isDark ? const Color(0xFFB45309) : AppTheme.accentGold.withOpacity(0.4)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.campaign, color: AppTheme.accentGold, size: 20),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Admin Announcement: ${cycle.notes}',
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: isDark ? const Color(0xFFFDE68A) : AppTheme.textDark),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
         const SizedBox(height: 24),
 
         // My Active Loans Section
-        const Text(
+        Text(
           'My Active Loans (મારી લોન વિગત)',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.textDark),
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: isDark ? Colors.white : AppTheme.textDark),
         ),
         const SizedBox(height: 8),
 
@@ -645,7 +804,9 @@ class _MandalHomePageState extends ConsumerState<MandalHomePage> {
                 children: [
                   Icon(Icons.check_circle_outline, color: Colors.green.shade600),
                   const SizedBox(width: 12),
-                  const Text('No outstanding loans. You have a clean sheet!'),
+                  const Expanded(
+                    child: Text('No outstanding loans. You have a clean sheet!'),
+                  ),
                 ],
               ),
             ),
@@ -659,12 +820,15 @@ class _MandalHomePageState extends ConsumerState<MandalHomePage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          'Loan Principal: ₹${loan.originalPrincipal.toInt()}',
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                        Expanded(
+                          child: Text(
+                            'Loan Principal: ₹${loan.originalPrincipal.toInt()}',
+                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
+                        const SizedBox(width: 8),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                           decoration: BoxDecoration(
@@ -680,8 +844,11 @@ class _MandalHomePageState extends ConsumerState<MandalHomePage> {
                       ],
                     ),
                     const SizedBox(height: 8),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 4,
                       children: [
                         Text(
                           'Remaining Balance: ₹${loan.remainingPrincipal.toInt()}',
@@ -714,9 +881,9 @@ class _MandalHomePageState extends ConsumerState<MandalHomePage> {
         const SizedBox(height: 24),
 
         // Past Passbook Ledger
-        const Text(
+        Text(
           'My Payment Ledger (મારી જમા રસીદ)',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.textDark),
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: isDark ? Colors.white : AppTheme.textDark),
         ),
         const SizedBox(height: 8),
 
@@ -735,7 +902,7 @@ class _MandalHomePageState extends ConsumerState<MandalHomePage> {
                 date: '10 Nov 2026',
                 title: 'Loan Interest (1.5%)',
                 amount: '₹300',
-                mode: 'UPI',
+                mode: 'CASH',
                 isSuccess: true,
               ),
               const Divider(height: 1),
@@ -753,18 +920,59 @@ class _MandalHomePageState extends ConsumerState<MandalHomePage> {
     );
   }
 
+  Widget _ruleRow({
+    required IconData icon,
+    required String title,
+    required String value,
+    required String badge,
+    required Color badgeColor,
+  }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              children: [
+                Icon(icon, size: 14, color: isDark ? const Color(0xFFD1D5DB) : AppTheme.textMuted),
+                const SizedBox(width: 6),
+                Text(title, style: TextStyle(fontSize: 12, color: isDark ? const Color(0xFFD1D5DB) : AppTheme.textMuted)),
+              ],
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: badgeColor.withOpacity(isDark ? 0.25 : 0.12),
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: Text(
+                badge,
+                style: TextStyle(fontSize: 10, color: badgeColor, fontWeight: FontWeight.bold),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 2),
+        Text(value, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: isDark ? Colors.white : AppTheme.textDark)),
+      ],
+    );
+  }
+
   Widget _metricCard({
     required String title,
     required String value,
     required Color color,
     required IconData icon,
+    required bool isDark,
   }) {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: isDark ? AppTheme.darkCard : Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
+        border: Border.all(color: isDark ? const Color(0xFF26473B) : const Color(0xFFE5E7EB)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.03),
@@ -779,7 +987,7 @@ class _MandalHomePageState extends ConsumerState<MandalHomePage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(title, style: const TextStyle(fontSize: 11, color: AppTheme.textMuted)),
+              Text(title, style: TextStyle(fontSize: 11, color: isDark ? const Color(0xFFD1D5DB) : AppTheme.textMuted)),
               Icon(icon, size: 16, color: color),
             ],
           ),
@@ -841,13 +1049,14 @@ class _MandalHomePageState extends ConsumerState<MandalHomePage> {
     required String mode,
     required bool isSuccess,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return ListTile(
       leading: CircleAvatar(
-        backgroundColor: AppTheme.lightGreen,
+        backgroundColor: isDark ? const Color(0xFF13251E) : AppTheme.lightGreen,
         child: const Icon(Icons.check, color: AppTheme.primaryGreen, size: 18),
       ),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-      subtitle: Text('$date • $mode', style: const TextStyle(fontSize: 12, color: AppTheme.textMuted)),
+      title: Text(title, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: isDark ? Colors.white : AppTheme.textDark)),
+      subtitle: Text('$date • $mode', style: TextStyle(fontSize: 12, color: isDark ? const Color(0xFFD1D5DB) : AppTheme.textMuted)),
       trailing: Text(
         amount,
         style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: AppTheme.primaryGreen),

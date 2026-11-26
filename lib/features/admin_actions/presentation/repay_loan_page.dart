@@ -25,7 +25,7 @@ class _RepayLoanPageState extends ConsumerState<RepayLoanPage> {
   String? _selectedLoanId;
   final _interestController = TextEditingController();
   final _principalController = TextEditingController();
-  String _paymentMode = 'CASH';
+  final String _paymentMode = 'CASH';
   bool _isLoading = false;
 
   @override
@@ -245,13 +245,26 @@ class _RepayLoanPageState extends ConsumerState<RepayLoanPage> {
                   ),
                   const SizedBox(height: 20),
 
-                  // Payment Mode
-                  Row(
-                    children: [
-                      _modeChip('CASH', 'Cash'),
-                      const SizedBox(width: 10),
-                      _modeChip('UPI', 'UPI / Online'),
-                    ],
+                  // Payment Mode (Strictly Cash)
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppTheme.primaryGreen.withOpacity(0.08),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: AppTheme.primaryGreen.withOpacity(0.3)),
+                    ),
+                    child: const Row(
+                      children: [
+                        Icon(Icons.payments_outlined, color: AppTheme.primaryGreen, size: 22),
+                        SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'Repayment Mode: CASH ONLY (રોકડ વ્યાજ/મુદ્દલ જમા)',
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppTheme.primaryGreen),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 32),
 
@@ -268,21 +281,6 @@ class _RepayLoanPageState extends ConsumerState<RepayLoanPage> {
         },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (err, _) => Center(child: Text('Error: $err')),
-      ),
-    );
-  }
-
-  Widget _modeChip(String mode, String label) {
-    final isSelected = _paymentMode == mode;
-    return Expanded(
-      child: OutlinedButton(
-        style: OutlinedButton.styleFrom(
-          backgroundColor: isSelected ? AppTheme.primaryGreen : Colors.white,
-          foregroundColor: isSelected ? Colors.white : AppTheme.textDark,
-          side: BorderSide(color: isSelected ? AppTheme.primaryGreen : Colors.grey.shade300),
-        ),
-        onPressed: () => setState(() => _paymentMode = mode),
-        child: Text(label),
       ),
     );
   }

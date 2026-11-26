@@ -72,6 +72,38 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
+  Future<bool> checkPhoneNumberAvailable(String fullPhoneNumber) async {
+    final repo = ref.read(mandalRepositoryProvider);
+    final isRegistered = await repo.checkPhoneNumberRegistered(fullPhoneNumber);
+    return !isRegistered;
+  }
+
+  Future<bool> sendChangePhoneOtp(String newPhoneNumber) async {
+    state = state.copyWith(isLoading: true, error: null);
+    try {
+      final repo = ref.read(mandalRepositoryProvider);
+      await repo.requestChangePhoneOtp(newPhoneNumber);
+      state = state.copyWith(isLoading: false);
+      return true;
+    } catch (e) {
+      state = state.copyWith(isLoading: false, error: e.toString());
+      return false;
+    }
+  }
+
+  Future<bool> verifyAndChangePhoneNumber(String newPhoneNumber, String otp) async {
+    state = state.copyWith(isLoading: true, error: null);
+    try {
+      final repo = ref.read(mandalRepositoryProvider);
+      final updatedUser = await repo.verifyAndChangePhoneNumber(newPhoneNumber, otp);
+      state = state.copyWith(isLoading: false, user: updatedUser);
+      return true;
+    } catch (e) {
+      state = state.copyWith(isLoading: false, error: e.toString());
+      return false;
+    }
+  }
+
   void signOut() {
     state = const AuthState();
   }

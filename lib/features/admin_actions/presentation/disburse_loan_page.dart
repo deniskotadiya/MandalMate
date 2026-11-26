@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../data/models/member_model.dart';
 import '../../../data/repositories/repository_provider.dart';
+import '../../notifications/data/notifications_provider.dart';
 import '../../dashboard/presentation/mandal_home_page.dart';
 
 class DisburseLoanPage extends ConsumerStatefulWidget {
@@ -48,6 +48,13 @@ class _DisburseLoanPageState extends ConsumerState<DisburseLoanPage> {
         amount: double.parse(_amountController.text.trim()),
         monthlyInterestRate: double.parse(_interestRateController.text.trim()),
         disbursedDate: _disbursedDate,
+      );
+
+      ref.read(notificationsProvider.notifier).addNotification(
+        mandalId: widget.mandalId,
+        title: '💰 New Loan Disbursed',
+        message: 'A loan of ₹${_amountController.text.trim()} was disbursed at ${_interestRateController.text.trim()}% monthly interest.',
+        type: 'LOAN_DISBURSED',
       );
 
       if (mounted) {

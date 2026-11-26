@@ -1,4 +1,7 @@
 import 'package:go_router/go_router.dart';
+import 'page_transitions.dart';
+import '../../features/splash/presentation/splash_screen.dart';
+import '../../features/onboarding/presentation/onboarding_page.dart';
 import '../../features/auth/presentation/login_page.dart';
 import '../../features/auth/presentation/otp_page.dart';
 import '../../features/mandal_selection/presentation/mandal_selection_page.dart';
@@ -10,68 +13,157 @@ import '../../features/admin_actions/presentation/disburse_loan_page.dart';
 import '../../features/admin_actions/presentation/repay_loan_page.dart';
 import '../../features/admin_actions/presentation/reschedule_cycle_page.dart';
 import '../../features/admin_actions/presentation/settlement_page.dart';
+import '../../features/settings/presentation/settings_page.dart';
+import '../../features/settings/presentation/change_phone_page.dart';
 
 final appRouter = GoRouter(
-  initialLocation: '/',
+  initialLocation: '/splash',
   routes: [
     GoRoute(
+      path: '/splash',
+      pageBuilder: (context, state) => buildSmoothPageTransition(
+        context: context,
+        state: state,
+        child: const SplashScreen(),
+      ),
+    ),
+    GoRoute(
+      path: '/onboarding',
+      pageBuilder: (context, state) => buildSmoothPageTransition(
+        context: context,
+        state: state,
+        child: const OnboardingPage(),
+      ),
+    ),
+    GoRoute(
       path: '/',
-      builder: (context, state) => const MandalSelectionPage(),
+      pageBuilder: (context, state) => buildSmoothPageTransition(
+        context: context,
+        state: state,
+        child: const MandalSelectionPage(),
+      ),
     ),
     GoRoute(
       path: '/auth/login',
-      builder: (context, state) => const LoginPage(),
+      pageBuilder: (context, state) => buildSmoothPageTransition(
+        context: context,
+        state: state,
+        child: const LoginPage(),
+      ),
     ),
     GoRoute(
       path: '/auth/otp',
-      builder: (context, state) {
+      pageBuilder: (context, state) {
         final phone = state.extra as String? ?? '+91 98765 43210';
-        return OtpPage(phoneNumber: phone);
+        return buildSmoothPageTransition(
+          context: context,
+          state: state,
+          child: OtpPage(phoneNumber: phone),
+        );
       },
     ),
     GoRoute(
       path: '/create-mandal',
-      builder: (context, state) => const CreateMandalPage(),
-    ),
-    GoRoute(
-      path: '/join-mandal',
-      builder: (context, state) => const JoinMandalPage(),
-    ),
-    GoRoute(
-      path: '/mandal/:id',
-      builder: (context, state) => MandalHomePage(
-        mandalId: state.pathParameters['id']!,
+      pageBuilder: (context, state) => buildSmoothPageTransition(
+        context: context,
+        state: state,
+        slideFromBottom: true,
+        child: const CreateMandalPage(),
       ),
     ),
     GoRoute(
+      path: '/join-mandal',
+      pageBuilder: (context, state) => buildSmoothPageTransition(
+        context: context,
+        state: state,
+        slideFromBottom: true,
+        child: const JoinMandalPage(),
+      ),
+    ),
+    GoRoute(
+      path: '/mandal/:id',
+      pageBuilder: (context, state) {
+        final tabParam = state.uri.queryParameters['tab'];
+        final initialTab = tabParam == 'member' ? 1 : 0;
+        return buildSmoothPageTransition(
+          context: context,
+          state: state,
+          child: MandalHomePage(
+            mandalId: state.pathParameters['id']!,
+            initialTabIndex: initialTab,
+          ),
+        );
+      },
+    ),
+    GoRoute(
       path: '/mandal/:id/record-payment',
-      builder: (context, state) => RecordPaymentPage(
-        mandalId: state.pathParameters['id']!,
-        preselectedMemberId: state.extra as String?,
+      pageBuilder: (context, state) => buildSmoothPageTransition(
+        context: context,
+        state: state,
+        slideFromBottom: true,
+        child: RecordPaymentPage(
+          mandalId: state.pathParameters['id']!,
+          preselectedMemberId: state.extra as String?,
+        ),
       ),
     ),
     GoRoute(
       path: '/mandal/:id/disburse-loan',
-      builder: (context, state) => DisburseLoanPage(
-        mandalId: state.pathParameters['id']!,
+      pageBuilder: (context, state) => buildSmoothPageTransition(
+        context: context,
+        state: state,
+        slideFromBottom: true,
+        child: DisburseLoanPage(
+          mandalId: state.pathParameters['id']!,
+        ),
       ),
     ),
     GoRoute(
       path: '/mandal/:id/repay-loan',
-      builder: (context, state) => RepayLoanPage(
-        mandalId: state.pathParameters['id']!,
+      pageBuilder: (context, state) => buildSmoothPageTransition(
+        context: context,
+        state: state,
+        slideFromBottom: true,
+        child: RepayLoanPage(
+          mandalId: state.pathParameters['id']!,
+        ),
       ),
     ),
     GoRoute(
       path: '/mandal/:id/reschedule-cycle',
-      builder: (context, state) => RescheduleCyclePage(
-        mandalId: state.pathParameters['id']!,
+      pageBuilder: (context, state) => buildSmoothPageTransition(
+        context: context,
+        state: state,
+        slideFromBottom: true,
+        child: RescheduleCyclePage(
+          mandalId: state.pathParameters['id']!,
+        ),
       ),
     ),
     GoRoute(
       path: '/mandal/:id/settlement',
-      builder: (context, state) => SettlementPage(
-        mandalId: state.pathParameters['id']!,
+      pageBuilder: (context, state) => buildSmoothPageTransition(
+        context: context,
+        state: state,
+        child: SettlementPage(
+          mandalId: state.pathParameters['id']!,
+        ),
+      ),
+    ),
+    GoRoute(
+      path: '/settings',
+      pageBuilder: (context, state) => buildSmoothPageTransition(
+        context: context,
+        state: state,
+        child: const SettingsPage(),
+      ),
+    ),
+    GoRoute(
+      path: '/settings/change-phone',
+      pageBuilder: (context, state) => buildSmoothPageTransition(
+        context: context,
+        state: state,
+        child: const ChangePhonePage(),
       ),
     ),
   ],

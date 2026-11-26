@@ -1,4 +1,3 @@
-import 'package:dio/dio.dart';
 import '../../core/network/api_client.dart';
 import '../../core/network/api_endpoints.dart';
 import '../models/user_model.dart';
@@ -44,6 +43,32 @@ class RemoteMandalRepository implements MandalRepository {
     } catch (_) {
       return null;
     }
+  }
+
+  @override
+  Future<bool> checkPhoneNumberRegistered(String fullPhoneNumber) async {
+    final res = await apiClient.dio.post(
+      ApiEndpoints.checkPhone,
+      data: {'phoneNumber': fullPhoneNumber},
+    );
+    return res.data['isRegistered'] as bool? ?? false;
+  }
+
+  @override
+  Future<void> requestChangePhoneOtp(String newPhoneNumber) async {
+    await apiClient.dio.post(
+      ApiEndpoints.requestChangePhoneOtp,
+      data: {'newPhoneNumber': newPhoneNumber},
+    );
+  }
+
+  @override
+  Future<UserModel> verifyAndChangePhoneNumber(String newPhoneNumber, String otp) async {
+    final res = await apiClient.dio.post(
+      ApiEndpoints.verifyChangePhoneOtp,
+      data: {'newPhoneNumber': newPhoneNumber, 'otp': otp},
+    );
+    return UserModel.fromJson(res.data['user'] as Map<String, dynamic>);
   }
 
   @override

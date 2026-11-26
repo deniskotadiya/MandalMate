@@ -57,6 +57,8 @@ class _JoinMandalPageState extends ConsumerState<JoinMandalPage> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Join Mandal (મંડળમાં જોડાઓ)'),
@@ -68,14 +70,14 @@ class _JoinMandalPageState extends ConsumerState<JoinMandalPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Enter Mandal Invite Code',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.textDark),
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: isDark ? Colors.white : AppTheme.textDark),
               ),
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 'Ask your mandal admin for the group code (e.g. FRIENDS-2026).',
-                style: TextStyle(fontSize: 13, color: AppTheme.textMuted),
+                style: TextStyle(fontSize: 13, color: isDark ? const Color(0xFFD1D5DB) : AppTheme.textMuted),
               ),
               const SizedBox(height: 24),
               TextFormField(
