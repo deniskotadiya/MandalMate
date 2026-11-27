@@ -1,11 +1,31 @@
 class ApiEndpoints {
-  // Change this to your live server or local network IP (e.g. http://10.0.2.2:3000/api/v1 for Android emulator)
-  static const String baseUrl = 'http://localhost:3000/api/v1';
+  // Primary endpoint:
+  // - USB Connected Physical Phone: 'http://127.0.0.1:3000/api/v1' (via adb reverse tcp:3000 tcp:3000)
+  // - Physical Phone on Local Wi-Fi: 'http://192.168.1.177:3000/api/v1'
+  // - Android Emulator: 'http://10.0.2.2:3000/api/v1'
+  // - iOS Simulator / Web: 'http://localhost:3000/api/v1'
+  static const String baseUrl = 'http://127.0.0.1:3000/api/v1';
+
+  // Candidate Base URLs attempted automatically on connection error
+  static const List<String> candidateBaseUrls = [
+    'http://127.0.0.1:3000/api/v1',
+    'http://192.168.1.177:3000/api/v1',
+    'http://10.0.2.2:3000/api/v1',
+    'http://localhost:3000/api/v1',
+  ];
 
   // Auth
+  static const String signIn = '/auth/signin';
+  static const String signUp = '/auth/signup';
+  static const String forgotPassword = '/auth/forgot-password';
+  static const String appleSignIn = '/auth/apple';
+  static const String googleSignIn = '/auth/google';
+  static const String resendVerificationEmail = '/auth/resend-verification-email';
+  static const String completeProfile = '/users/me/complete-profile';
   static const String requestOtp = '/auth/request-otp';
   static const String verifyOtp = '/auth/verify-otp';
   static const String currentUser = '/users/me';
+  static const String deleteAccount = '/users/me';
   static const String checkPhone = '/users/check-phone';
   static const String requestChangePhoneOtp = '/users/change-phone/request-otp';
   static const String verifyChangePhoneOtp = '/users/change-phone/verify';
@@ -14,6 +34,10 @@ class ApiEndpoints {
   static const String mandals = '/mandals';
   static String mandalDetails(String id) => '/mandals/$id';
   static const String joinByCode = '/mandals/join-by-code';
+  static String mandalJoinRequests(String mandalId) => '/mandals/$mandalId/join-requests';
+  static String respondJoinRequest(String mandalId, String requestId) =>
+      '/mandals/$mandalId/join-requests/$requestId/respond';
+  static const String myJoinRequests = '/users/me/join-requests';
 
   // Members
   static String mandalMembers(String mandalId) => '/mandals/$mandalId/members';

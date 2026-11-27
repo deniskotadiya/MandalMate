@@ -2,11 +2,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../../../core/localization/app_language.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_logo.dart';
 import '../../../core/widgets/language_selector_button.dart';
+import '../../auth/presentation/auth_controller.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
@@ -40,12 +42,32 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
     );
 
     _animController.forward();
+    _checkNavigation();
+  }
 
-    _timer = Timer(const Duration(milliseconds: 2200), () {
-      if (mounted) {
-        context.go('/onboarding');
+  Future<void> _checkNavigation() async {
+    final minDelay = Future.delayed(const Duration(milliseconds: 1500));
+
+    const storage = FlutterSecureStorage();
+    final hasSeenOnboarding = await storage.read(key: 'has_seen_onboarding');
+    final authNotifier = ref.read(authProvider.notifier);
+    final user = await authNotifier.checkCurrentUser();
+
+    await minDelay;
+    if (!mounted) return;
+
+    if (user != null) {
+      final isProfileCompleted = ref.read(authProvider).isProfileCompleted;
+      if (isProfileCompleted) {
+        context.go('/');
+      } else {
+        context.go('/auth/complete-profile');
       }
-    });
+    } else if (hasSeenOnboarding == 'true') {
+      context.go('/auth/login');
+    } else {
+      context.go('/onboarding');
+    }
   }
 
   @override

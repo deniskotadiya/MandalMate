@@ -3,6 +3,9 @@ import 'page_transitions.dart';
 import '../../features/splash/presentation/splash_screen.dart';
 import '../../features/onboarding/presentation/onboarding_page.dart';
 import '../../features/auth/presentation/login_page.dart';
+import '../../features/auth/presentation/signup_page.dart';
+import '../../features/auth/presentation/forgot_password_page.dart';
+import '../../features/auth/presentation/complete_profile_page.dart';
 import '../../features/auth/presentation/otp_page.dart';
 import '../../features/mandal_selection/presentation/mandal_selection_page.dart';
 import '../../features/mandal_selection/presentation/create_mandal_page.dart';
@@ -52,9 +55,33 @@ final appRouter = GoRouter(
       ),
     ),
     GoRoute(
+      path: '/auth/signup',
+      pageBuilder: (context, state) => buildSmoothPageTransition(
+        context: context,
+        state: state,
+        child: const SignUpPage(),
+      ),
+    ),
+    GoRoute(
+      path: '/auth/forgot-password',
+      pageBuilder: (context, state) => buildSmoothPageTransition(
+        context: context,
+        state: state,
+        child: const ForgotPasswordPage(),
+      ),
+    ),
+    GoRoute(
+      path: '/auth/complete-profile',
+      pageBuilder: (context, state) => buildSmoothPageTransition(
+        context: context,
+        state: state,
+        child: const CompleteProfilePage(),
+      ),
+    ),
+    GoRoute(
       path: '/auth/otp',
       pageBuilder: (context, state) {
-        final phone = state.extra as String? ?? '+91 98765 43210';
+        final phone = state.extra as String? ?? '';
         return buildSmoothPageTransition(
           context: context,
           state: state,

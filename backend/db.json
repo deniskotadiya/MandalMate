@@ -1,0 +1,29 @@
+{
+  "active_otps": {},
+  "users": {
+    "squaretest0104@gmail.com": {
+      "id": "user-google-828597",
+      "name": "QA Account",
+      "email": "squaretest0104@gmail.com",
+      "phoneNumber": "+91 98765 43210",
+      "role": "MEMBER",
+      "authProvider": "google"
+    }
+  },
+  "current_user": {
+    "id": "user-google-828597",
+    "name": "QA Account",
+    "email": "squaretest0104@gmail.com",
+    "phoneNumber": "+91 98765 43210",
+    "role": "MEMBER"
+  },
+  "join_requests": [],
+  "registered_phones": [
+    "+91 98765 43210"
+  ],
+  "mandals": [],
+  "members": {},
+  "cycles": {},
+  "loans": {},
+  "payments": {}
+}

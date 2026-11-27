@@ -99,14 +99,14 @@ class SettingsPage extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          user?.name ?? 'Denis Patel',
+                          user?.name ?? 'Member',
                           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
                         ),
                         const SizedBox(height: 4),
                         Row(
                           children: [
                             Text(
-                              user?.phoneNumber ?? '+91 98765 43210',
+                              user?.phoneNumber ?? '',
                               style: const TextStyle(color: AppTheme.textMuted, fontSize: 14),
                             ),
                             const SizedBox(width: 8),
@@ -152,7 +152,7 @@ class SettingsPage extends ConsumerWidget {
                     style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
                   ),
                   subtitle: Text(
-                    'Current: ${user?.phoneNumber ?? "+91 98765 43210"}',
+                    user != null ? 'Current: ${user.phoneNumber}' : '',
                     style: const TextStyle(fontSize: 12),
                   ),
                   trailing: const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey),
@@ -255,6 +255,110 @@ class SettingsPage extends ConsumerWidget {
             },
             icon: const Icon(Icons.logout),
             label: const Text('Log Out (બહાર નીકળો)'),
+          ),
+          const SizedBox(height: 16),
+
+          // Delete Account Button (Apple & Google Play Store Compliance)
+          TextButton.icon(
+            style: TextButton.styleFrom(
+              foregroundColor: AppTheme.alertRed,
+              padding: const EdgeInsets.symmetric(vertical: 12),
+            ),
+            onPressed: () => _showDeleteAccountDialog(context, ref),
+            icon: const Icon(Icons.delete_forever_outlined, size: 20),
+            label: Text(
+              lang.tr('deleteAccount'),
+              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+            ),
+          ),
+          const SizedBox(height: 24),
+        ],
+      ),
+    );
+  }
+
+  void _showDeleteAccountDialog(BuildContext context, WidgetRef ref) {
+    final lang = ref.read(languageProvider);
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Row(
+          children: [
+            const Icon(Icons.warning_amber_rounded, color: AppTheme.alertRed, size: 28),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                lang.tr('deleteAccountTitle'),
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              lang.tr('deleteAccountWarning'),
+              style: const TextStyle(fontSize: 14, height: 1.4),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: Colors.red.shade50,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.red.shade200),
+              ),
+              child: const Row(
+                children: [
+                  Icon(Icons.info_outline, color: AppTheme.alertRed, size: 18),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'All your active mandal records, units, and saved profile data will be permanently wiped.',
+                      style: TextStyle(color: AppTheme.alertRed, fontSize: 12),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(lang.tr('cancel')),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.alertRed,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () async {
+              Navigator.of(ctx).pop();
+              final success = await ref.read(authProvider.notifier).deleteAccount();
+              if (context.mounted) {
+                if (success) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      backgroundColor: Colors.grey.shade900,
+                      content: Text(lang.tr('deleteAccountSuccess')),
+                    ),
+                  );
+                  context.go('/auth/login');
+                } else {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      backgroundColor: AppTheme.alertRed,
+                      content: Text(ref.read(authProvider).error ?? 'Failed to delete account.'),
+                    ),
+                  );
+                }
+              }
+            },
+            child: Text(lang.tr('confirmDelete')),
           ),
         ],
       ),

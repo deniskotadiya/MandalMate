@@ -729,7 +729,7 @@ class _MandalSelectionPageState extends ConsumerState<MandalSelectionPage> {
                   Row(
                     children: [
                       Text(
-                        authState.user?.name ?? 'Denis Patel',
+                        authState.user?.name ?? 'Member',
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 17,
@@ -740,7 +740,7 @@ class _MandalSelectionPageState extends ConsumerState<MandalSelectionPage> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    authState.user?.phoneNumber ?? '+91 98765 43210',
+                    authState.user?.phoneNumber ?? '',
                     style: TextStyle(
                       color: Colors.white.withOpacity(0.85),
                       fontSize: 13,

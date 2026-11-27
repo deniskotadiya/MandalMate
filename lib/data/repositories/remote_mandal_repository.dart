@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'package:dio/dio.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../../core/network/api_client.dart';
 import '../../core/network/api_endpoints.dart';
 import '../models/user_model.dart';
@@ -8,12 +11,200 @@ import '../models/loan_model.dart';
 import '../models/payment_model.dart';
 import '../models/dues_model.dart';
 import '../models/settlement_model.dart';
+import '../models/join_request_model.dart';
 import 'mandal_repository.dart';
 
 class RemoteMandalRepository implements MandalRepository {
   final ApiClient apiClient;
+  final FlutterSecureStorage _storage = const FlutterSecureStorage();
 
   RemoteMandalRepository({required this.apiClient});
+
+  @override
+  Future<UserModel> signUpWithEmail({
+    required String name,
+    required String email,
+    required String password,
+  }) async {
+    try {
+      final res = await apiClient.dio.post(
+        ApiEndpoints.signUp,
+        data: {
+          'name': name,
+          'email': email,
+          'password': password,
+        },
+      );
+      final token = res.data['token'] as String;
+      await apiClient.saveAuthToken(token);
+      final user = UserModel.fromJson(res.data['user'] as Map<String, dynamic>);
+      await _storage.write(key: 'current_user_data', value: jsonEncode(user.toJson()));
+      return user;
+    } on DioException catch (e) {
+      if (e.response != null && e.response?.data is Map) {
+        final err = e.response?.data['error'] ?? e.response?.data['message'];
+        if (err != null) throw Exception(err);
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<UserModel> signInWithEmail({
+    required String email,
+    required String password,
+  }) async {
+    try {
+      final res = await apiClient.dio.post(
+        ApiEndpoints.signIn,
+        data: {
+          'email': email,
+          'password': password,
+        },
+      );
+      final token = res.data['token'] as String;
+      await apiClient.saveAuthToken(token);
+      final user = UserModel.fromJson(res.data['user'] as Map<String, dynamic>);
+      await _storage.write(key: 'current_user_data', value: jsonEncode(user.toJson()));
+      return user;
+    } on DioException catch (e) {
+      if (e.response != null && e.response?.data is Map) {
+        final err = e.response?.data['error'] ?? e.response?.data['message'];
+        if (err != null) throw Exception(err);
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<UserModel> signInWithApple({
+    required String email,
+    required String name,
+    required String appleUserId,
+  }) async {
+    try {
+      final res = await apiClient.dio.post(
+        ApiEndpoints.appleSignIn,
+        data: {
+          'email': email,
+          'name': name,
+          'appleUserId': appleUserId,
+        },
+      );
+      final token = res.data['token'] as String;
+      await apiClient.saveAuthToken(token);
+      final user = UserModel.fromJson(res.data['user'] as Map<String, dynamic>);
+      await _storage.write(key: 'current_user_data', value: jsonEncode(user.toJson()));
+      return user;
+    } on DioException catch (e) {
+      if (e.response != null && e.response?.data is Map) {
+        final err = e.response?.data['error'] ?? e.response?.data['message'];
+        if (err != null) throw Exception(err);
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<UserModel> signInWithGoogle({
+    required String email,
+    required String name,
+    required String googleId,
+  }) async {
+    try {
+      final res = await apiClient.dio.post(
+        ApiEndpoints.googleSignIn,
+        data: {
+          'email': email,
+          'name': name,
+          'googleId': googleId,
+        },
+      );
+      final token = res.data['token'] as String;
+      await apiClient.saveAuthToken(token);
+      final user = UserModel.fromJson(res.data['user'] as Map<String, dynamic>);
+      await _storage.write(key: 'current_user_data', value: jsonEncode(user.toJson()));
+      return user;
+    } on DioException catch (e) {
+      if (e.response != null && e.response?.data is Map) {
+        final err = e.response?.data['error'] ?? e.response?.data['message'];
+        if (err != null) throw Exception(err);
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<void> sendForgotPasswordEmail(String email) async {
+    try {
+      await apiClient.dio.post(
+        ApiEndpoints.forgotPassword,
+        data: {'email': email},
+      );
+    } on DioException catch (e) {
+      if (e.response != null && e.response?.data is Map) {
+        final err = e.response?.data['error'] ?? e.response?.data['message'];
+        if (err != null) throw Exception(err);
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<void> resendVerificationEmail(String email) async {
+    try {
+      await apiClient.dio.post(
+        ApiEndpoints.resendVerificationEmail,
+        data: {'email': email},
+      );
+    } on DioException catch (e) {
+      if (e.response != null && e.response?.data is Map) {
+        final err = e.response?.data['error'] ?? e.response?.data['message'];
+        if (err != null) throw Exception(err);
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<UserModel> completeProfile({
+    required String phoneNumber,
+    String? name,
+  }) async {
+    try {
+      final res = await apiClient.dio.post(
+        ApiEndpoints.completeProfile,
+        data: {
+          'phoneNumber': phoneNumber,
+          if (name != null) 'name': name,
+        },
+      );
+      final user = UserModel.fromJson(res.data['user'] as Map<String, dynamic>);
+      await _storage.write(key: 'current_user_data', value: jsonEncode(user.toJson()));
+      return user;
+    } on DioException catch (e) {
+      if (e.response != null && e.response?.data is Map) {
+        final err = e.response?.data['error'] ?? e.response?.data['message'];
+        if (err != null) throw Exception(err);
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<void> deleteAccount() async {
+    try {
+      await apiClient.dio.delete(ApiEndpoints.deleteAccount);
+      await apiClient.clearAuthToken();
+      await _storage.delete(key: 'current_user_data');
+    } on DioException {
+      try {
+        await apiClient.dio.post('${ApiEndpoints.deleteAccount}/delete');
+        await apiClient.clearAuthToken();
+        await _storage.delete(key: 'current_user_data');
+      } catch (_) {}
+    }
+  }
 
   @override
   Future<UserModel> requestOtp(String phoneNumber) async {
@@ -32,17 +223,37 @@ class RemoteMandalRepository implements MandalRepository {
     );
     final token = res.data['token'] as String;
     await apiClient.saveAuthToken(token);
-    return UserModel.fromJson(res.data['user'] as Map<String, dynamic>);
+    final user = UserModel.fromJson(res.data['user'] as Map<String, dynamic>);
+    await _storage.write(key: 'current_user_data', value: jsonEncode(user.toJson()));
+    return user;
   }
 
   @override
   Future<UserModel?> getCurrentUser() async {
-    try {
-      final res = await apiClient.dio.get(ApiEndpoints.currentUser);
-      return UserModel.fromJson(res.data['user'] as Map<String, dynamic>);
-    } catch (_) {
+    final token = await apiClient.getAuthToken();
+    if (token == null || token.isEmpty) {
       return null;
     }
+
+    try {
+      final res = await apiClient.dio.get(ApiEndpoints.currentUser);
+      final userJson = res.data['user'];
+      if (userJson != null) {
+        final user = UserModel.fromJson(userJson as Map<String, dynamic>);
+        await _storage.write(key: 'current_user_data', value: jsonEncode(user.toJson()));
+        return user;
+      }
+    } catch (_) {}
+
+    // Fallback to locally cached user if offline or server temporarily unreachable
+    try {
+      final cached = await _storage.read(key: 'current_user_data');
+      if (cached != null && cached.isNotEmpty) {
+        return UserModel.fromJson(jsonDecode(cached) as Map<String, dynamic>);
+      }
+    } catch (_) {}
+
+    return null;
   }
 
   @override
@@ -106,7 +317,7 @@ class RemoteMandalRepository implements MandalRepository {
   }
 
   @override
-  Future<MandalModel> joinMandalByCode({
+  Future<JoinMandalResult> joinMandalByCode({
     required String inviteCode,
     required int unitsCount,
   }) async {
@@ -117,7 +328,47 @@ class RemoteMandalRepository implements MandalRepository {
         'unitsCount': unitsCount,
       },
     );
-    return MandalModel.fromJson(res.data['mandal'] as Map<String, dynamic>);
+    final data = res.data;
+    return JoinMandalResult(
+      status: data['status'] as String? ?? 'PENDING',
+      message: data['message'] as String? ?? 'Request submitted',
+      mandal: data['mandal'] != null ? MandalModel.fromJson(data['mandal'] as Map<String, dynamic>) : null,
+      request: data['request'] != null ? JoinRequestModel.fromJson(data['request'] as Map<String, dynamic>) : null,
+    );
+  }
+
+  @override
+  Future<List<JoinRequestModel>> getJoinRequests(String mandalId) async {
+    final res = await apiClient.dio.get(ApiEndpoints.mandalJoinRequests(mandalId));
+    final list = res.data['requests'] as List<dynamic>;
+    return list.map((e) => JoinRequestModel.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  @override
+  Future<void> respondJoinRequest({
+    required String mandalId,
+    required String requestId,
+    required String action,
+    int? unitsCount,
+  }) async {
+    await apiClient.dio.post(
+      ApiEndpoints.respondJoinRequest(mandalId, requestId),
+      data: {
+        'action': action,
+        if (unitsCount != null) 'unitsCount': unitsCount,
+      },
+    );
+  }
+
+  @override
+  Future<List<JoinRequestModel>> getMyJoinRequests() async {
+    try {
+      final res = await apiClient.dio.get(ApiEndpoints.myJoinRequests);
+      final list = res.data['requests'] as List<dynamic>? ?? [];
+      return list.map((e) => JoinRequestModel.fromJson(e as Map<String, dynamic>)).toList();
+    } on DioException {
+      return [];
+    }
   }
 
   @override

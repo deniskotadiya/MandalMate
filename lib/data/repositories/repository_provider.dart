@@ -5,7 +5,7 @@ import 'in_memory_mandal_repository.dart';
 import 'remote_mandal_repository.dart';
 
 // Switch to true when your backend server is up and running!
-const bool kUseRemoteApi = false;
+const bool kUseRemoteApi = true;
 
 final apiClientProvider = Provider<ApiClient>((ref) {
   return ApiClient();

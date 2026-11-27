@@ -168,7 +168,7 @@ class _ChangePhonePageState extends ConsumerState<ChangePhonePage> {
                           const Text('Current Linked Number',
                               style: TextStyle(fontSize: 11, color: AppTheme.textMuted)),
                           Text(
-                            user?.phoneNumber ?? '+91 98765 43210',
+                            user?.phoneNumber ?? '',
                             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                           ),
                         ],
@@ -298,30 +298,6 @@ class _ChangePhonePageState extends ConsumerState<ChangePhonePage> {
                         child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                       )
                     : Text(!_otpSent ? 'Verify & Send OTP' : 'Confirm & Update Number'),
-              ),
-              const SizedBox(height: 24),
-
-              // Helpful test guidance note
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade100,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '💡 Quick Testing Tip:',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
-                    ),
-                    SizedBox(height: 4),
-                    Text(
-                      '• Try entering "+91 9822211111" (Bhavin\'s number) to see the registration block in action.\n• Try entering a fresh number like "+91 9999988888" to verify with OTP (123456) and update.',
-                      style: TextStyle(fontSize: 11, color: AppTheme.textDark),
-                    ),
-                  ],
-                ),
               ),
             ],
           ),

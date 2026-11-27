@@ -1,0 +1,54 @@
+{
+  "project_info": {
+    "project_number": "216353708880",
+    "project_id": "mandalmate-9136b",
+    "storage_bucket": "mandalmate-9136b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:216353708880:android:2b3444c933197ab4b9ea55",
+        "android_client_info": {
+          "package_name": "com.example.mandal_mate"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "216353708880-tlj31e4n5a8476el10esimqfbf3nak1u.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.mandal_mate",
+            "certificate_hash": "e9dea767d92848c86af361d05bf742316144fb21"
+          }
+        },
+        {
+          "client_id": "216353708880-7cm9b8mh5bd7fvlrlhg4kaosr4fnb9qp.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDu2O-INNKKbNf84LiGBFd_9GqITfdTbfo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "216353708880-7cm9b8mh5bd7fvlrlhg4kaosr4fnb9qp.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "216353708880-jsr8bc10cudv0gnfbbpe5vmfgk7oe5et.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.mandalMate"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

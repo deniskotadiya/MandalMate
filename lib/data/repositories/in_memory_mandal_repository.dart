@@ -7,23 +7,125 @@ import '../models/loan_model.dart';
 import '../models/payment_model.dart';
 import '../models/dues_model.dart';
 import '../models/settlement_model.dart';
+import '../models/join_request_model.dart';
 import 'mandal_repository.dart';
 
 class InMemoryMandalRepository implements MandalRepository {
-  UserModel? _currentUser = const UserModel(
-    id: 'user-denis',
-    phoneNumber: '+91 98765 43210',
-    name: 'Denis Patel',
-  );
+  UserModel? _currentUser;
+
+  final List<JoinRequestModel> _joinRequests = [];
+
+  @override
+  Future<UserModel> signUpWithEmail({
+    required String name,
+    required String email,
+    required String password,
+  }) async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    final user = UserModel(
+      id: 'user-${DateTime.now().millisecondsSinceEpoch}',
+      name: name,
+      email: email,
+    );
+    _currentUser = user;
+    return user;
+  }
+
+  @override
+  Future<UserModel> signInWithEmail({
+    required String email,
+    required String password,
+  }) async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    final user = UserModel(
+      id: 'user-${email.hashCode.abs()}',
+      name: email.split('@').first,
+      email: email,
+    );
+    _currentUser = user;
+    return user;
+  }
+
+  @override
+  Future<UserModel> signInWithApple({
+    required String email,
+    required String name,
+    required String appleUserId,
+  }) async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    final user = UserModel(
+      id: 'user-apple-$appleUserId',
+      name: name,
+      email: email,
+    );
+    _currentUser = user;
+    return user;
+  }
+
+  @override
+  Future<UserModel> signInWithGoogle({
+    required String email,
+    required String name,
+    required String googleId,
+  }) async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    final user = UserModel(
+      id: 'user-google-$googleId',
+      name: name,
+      email: email,
+    );
+    _currentUser = user;
+    return user;
+  }
+
+  @override
+  Future<void> sendForgotPasswordEmail(String email) async {
+    await Future.delayed(const Duration(milliseconds: 200));
+  }
+
+  @override
+  Future<void> resendVerificationEmail(String email) async {
+    await Future.delayed(const Duration(milliseconds: 200));
+  }
+
+  @override
+  Future<UserModel> completeProfile({
+    required String phoneNumber,
+    String? name,
+  }) async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    if (_currentUser != null) {
+      _currentUser = UserModel(
+        id: _currentUser!.id,
+        email: _currentUser!.email,
+        name: name ?? _currentUser!.name,
+        phoneNumber: phoneNumber,
+      );
+      _registeredPhoneNumbers.add(phoneNumber);
+      return _currentUser!;
+    }
+    final user = UserModel(
+      id: 'user-new',
+      email: 'user@example.com',
+      name: name ?? 'Member',
+      phoneNumber: phoneNumber,
+    );
+    _currentUser = user;
+    _registeredPhoneNumbers.add(phoneNumber);
+    return user;
+  }
+
+  @override
+  Future<void> deleteAccount() async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    if (_currentUser != null) {
+      _registeredPhoneNumbers.remove(_currentUser!.phoneNumber);
+      _currentUser = null;
+    }
+  }
 
   // Set of already registered phone numbers across the app
-  final Set<String> _registeredPhoneNumbers = {
-    '+91 98765 43210', // Current User (Denis Patel)
-    '+91 98222 11111', // Bhavin Shah
-    '+91 98333 22222', // Chirag Desai
-    '+91 98444 33333', // Amit Prajapati
-    '+91 98111 00000', // Rajesh Bhai
-  };
+  final Set<String> _registeredPhoneNumbers = {};
 
   final List<MandalModel> _mandals = [
     const MandalModel(
@@ -200,6 +302,7 @@ class InMemoryMandalRepository implements MandalRepository {
     await Future.delayed(const Duration(milliseconds: 300));
     return UserModel(
       id: 'user-denis',
+      email: 'denis@example.com',
       phoneNumber: phoneNumber,
       name: 'Denis Patel',
     );
@@ -210,6 +313,7 @@ class InMemoryMandalRepository implements MandalRepository {
     await Future.delayed(const Duration(milliseconds: 400));
     _currentUser = UserModel(
       id: 'user-denis',
+      email: 'denis@example.com',
       phoneNumber: phoneNumber,
       name: 'Denis Patel',
     );
@@ -258,6 +362,7 @@ class InMemoryMandalRepository implements MandalRepository {
 
       _currentUser = UserModel(
         id: _currentUser!.id,
+        email: _currentUser!.email,
         phoneNumber: newPhoneNumber,
         name: _currentUser!.name,
       );
@@ -358,28 +463,123 @@ class InMemoryMandalRepository implements MandalRepository {
   }
 
   @override
-  Future<MandalModel> joinMandalByCode({
+  Future<JoinMandalResult> joinMandalByCode({
     required String inviteCode,
     required int unitsCount,
   }) async {
     await Future.delayed(const Duration(milliseconds: 300));
     final mandal = _mandals.firstWhere(
-      (m) => m.inviteCode.toUpperCase() == inviteCode.toUpperCase(),
+      (m) => m.inviteCode.toUpperCase() == inviteCode.toUpperCase().trim(),
       orElse: () => throw Exception('Invalid invite code! Please check with your mandal admin.'),
     );
 
-    final membersList = _members[mandal.id] ?? [];
-    membersList.add(MemberModel(
-      id: 'mem-${DateTime.now().millisecondsSinceEpoch}',
+    final userId = _currentUser?.id ?? 'user-current';
+    final isMember = (_members[mandal.id] ?? []).any((m) => m.userId == userId);
+    if (isMember) {
+      return JoinMandalResult(
+        status: 'ALREADY_MEMBER',
+        message: 'You are already an active member of ${mandal.name}.',
+        mandal: mandal,
+      );
+    }
+
+    final existingReq = _joinRequests.cast<JoinRequestModel?>().firstWhere(
+      (r) => r?.mandalId == mandal.id && r?.userId == userId && r?.status == 'PENDING',
+      orElse: () => null,
+    );
+    if (existingReq != null) {
+      return JoinMandalResult(
+        status: 'ALREADY_REQUESTED',
+        message: 'Your request to join ${mandal.name} is already pending Admin approval.',
+        request: existingReq,
+        mandal: mandal,
+      );
+    }
+
+    final newReq = JoinRequestModel(
+      id: 'req-${DateTime.now().millisecondsSinceEpoch}',
       mandalId: mandal.id,
-      userId: _currentUser?.id ?? 'user-denis',
-      name: _currentUser?.name ?? 'New Member',
-      phoneNumber: _currentUser?.phoneNumber ?? '+91 98765 43210',
+      mandalName: mandal.name,
+      userId: userId,
+      userName: _currentUser?.name ?? 'Member',
+      userEmail: _currentUser?.email ?? '',
       unitsCount: unitsCount,
-      role: 'MEMBER',
-    ));
-    _members[mandal.id] = membersList;
-    return mandal;
+      status: 'PENDING',
+      createdAt: DateTime.now().toIso8601String(),
+    );
+    _joinRequests.add(newReq);
+
+    return JoinMandalResult(
+      status: 'PENDING',
+      message: 'Join request sent to ${mandal.name} Admin successfully! You will be added once approved.',
+      request: newReq,
+      mandal: mandal,
+    );
+  }
+
+  @override
+  Future<List<JoinRequestModel>> getJoinRequests(String mandalId) async {
+    await Future.delayed(const Duration(milliseconds: 150));
+    return _joinRequests.where((r) => r.mandalId == mandalId).toList();
+  }
+
+  @override
+  Future<void> respondJoinRequest({
+    required String mandalId,
+    required String requestId,
+    required String action,
+    int? unitsCount,
+  }) async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    final idx = _joinRequests.indexWhere((r) => r.id == requestId);
+    if (idx != -1) {
+      final req = _joinRequests[idx];
+      if (action == 'ACCEPT') {
+        final approvedUnits = unitsCount ?? req.unitsCount;
+        _joinRequests[idx] = JoinRequestModel(
+          id: req.id,
+          mandalId: req.mandalId,
+          mandalName: req.mandalName,
+          userId: req.userId,
+          userName: req.userName,
+          userEmail: req.userEmail,
+          unitsCount: approvedUnits,
+          status: 'ACCEPTED',
+          createdAt: req.createdAt,
+        );
+
+        final membersList = _members[mandalId] ?? [];
+        membersList.add(MemberModel(
+          id: 'mem-${DateTime.now().millisecondsSinceEpoch}',
+          mandalId: mandalId,
+          userId: req.userId,
+          name: req.userName,
+          phoneNumber: req.userEmail,
+          unitsCount: approvedUnits,
+          role: 'MEMBER',
+        ));
+        _members[mandalId] = membersList;
+      } else {
+        _joinRequests[idx] = JoinRequestModel(
+          id: req.id,
+          mandalId: req.mandalId,
+          mandalName: req.mandalName,
+          userId: req.userId,
+          userName: req.userName,
+          userEmail: req.userEmail,
+          unitsCount: req.unitsCount,
+          status: 'REJECTED',
+          createdAt: req.createdAt,
+        );
+      }
+    }
+  }
+
+  @override
+  Future<List<JoinRequestModel>> getMyJoinRequests() async {
+    await Future.delayed(const Duration(milliseconds: 150));
+    final userId = _currentUser?.id ?? '';
+    return _joinRequests.where((r) => r.userId == userId).toList();
   }
 
   @override

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/settlement_model.dart';
 import '../../../data/repositories/repository_provider.dart';
+import '../../auth/presentation/auth_controller.dart';
 
 final settlementPreviewProvider =
     FutureProvider.family.autoDispose<SettlementModel, String>((ref, id) {
@@ -106,7 +107,10 @@ class SettlementPage extends ConsumerWidget {
               const SizedBox(height: 8),
 
               ...settlement.payouts.map((payout) {
-                final isDenis = payout.memberName.contains('Denis');
+                final authState = ref.watch(authProvider);
+                final isMe = authState.user != null &&
+                    payout.memberName.toLowerCase() ==
+                        authState.user!.name.toLowerCase();
                 return Card(
                   child: Padding(
                     padding: const EdgeInsets.all(14),
@@ -122,7 +126,7 @@ class SettlementPage extends ConsumerWidget {
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 15,
-                                  color: isDenis ? AppTheme.primaryGreen : AppTheme.textDark,
+                                  color: isMe ? AppTheme.primaryGreen : AppTheme.textDark,
                                 ),
                               ),
                             ),

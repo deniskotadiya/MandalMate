@@ -1,0 +1,2 @@
+# MandalMate Backend
+# Uses Python 3 standard library (zero third-party dependencies required!)

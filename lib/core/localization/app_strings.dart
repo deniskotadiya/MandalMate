@@ -5,8 +5,102 @@ class AppStrings {
     // App Brand
     'appName': {
       AppLanguage.english: 'MandalMate',
-      AppLanguage.gujarati: 'મંડળમેટ',
-      AppLanguage.hindi: 'मंडलमेट',
+      AppLanguage.gujarati: 'મંડળમાટે',
+      AppLanguage.hindi: 'मंडलमाते',
+    },
+    'appTitle': {
+      AppLanguage.english: 'MandalMate',
+      AppLanguage.gujarati: 'મંડળમાટે',
+      AppLanguage.hindi: 'मंडलमाते',
+    },
+    'signInWithApple': {
+      AppLanguage.english: 'Sign in with Apple',
+      AppLanguage.gujarati: 'Apple સાથે સાઇન ઇન કરો',
+      AppLanguage.hindi: 'Apple के साथ साइन इन करें',
+    },
+    'signInWithGoogle': {
+      AppLanguage.english: 'Sign in with Google',
+      AppLanguage.gujarati: 'Google સાથે સાઇન ઇન કરો',
+      AppLanguage.hindi: 'Google के साथ साइन इन करें',
+    },
+    'completeProfileTitle': {
+      AppLanguage.english: 'Complete Your Profile',
+      AppLanguage.gujarati: 'પ્રોફાઇલ પૂર્ણ કરો',
+      AppLanguage.hindi: 'प्रोफ़ाइल पूरी करें',
+    },
+    'completeProfileSubtitle': {
+      AppLanguage.english:
+          'Please enter a valid phone number so your Mandal Admin can contact you regarding contributions, loans, and updates.',
+      AppLanguage.gujarati:
+          'કૃપા કરીને માન્ય ફોન નંબર દાખલ કરો જેથી મંડળ એડમિન તમારી બચત, લોન અને વિગતો માટે તમારો સંપર્ક કરી શકે.',
+      AppLanguage.hindi:
+          'कृपया एक मान्य फ़ोन नंबर दर्ज करें ताकि मंडल एडमिन आपकी बचत, ऋण और विवरण के लिए आपसे संपर्क कर सके।',
+    },
+    'emailNotVerified': {
+      AppLanguage.english: 'Email Not Verified',
+      AppLanguage.gujarati: 'ઇમેઇલ વેરિફાઇ થયેલ નથી',
+      AppLanguage.hindi: 'ईमेल सत्यापित नहीं है',
+    },
+    'emailNotVerifiedMsg': {
+      AppLanguage.english:
+          'Please verify your email address to continue. We have sent a verification email to your address.',
+      AppLanguage.gujarati:
+          'આગળ વધવા માટે કૃપા કરીને તમારું ઇમેઇલ વેરિફાઇ કરો. અમે તમારા સરનામે વેરિફિકેશન ઇમેઇલ મોકલ્યો છે.',
+      AppLanguage.hindi:
+          'आगे बढ़ने के लिए कृपया अपना ईमेल सत्यापित करें। हमने आपके पते पर एक सत्यापन ईमेल भेजा है।',
+    },
+    'resendVerification': {
+      AppLanguage.english: 'Resend Verification Email',
+      AppLanguage.gujarati: 'ફરીથી વેરિફિકેશન ઇમેઇલ મોકલો',
+      AppLanguage.hindi: 'सत्यापन ईमेल फिर से भेजें',
+    },
+    'verificationEmailSent': {
+      AppLanguage.english: 'Verification email sent! Please check your inbox.',
+      AppLanguage.gujarati: 'વેરિફિકેશન ઇમેઇલ મોકલાયો! કૃપા કરીને તમારું ઇનબોક્સ તપાસો.',
+      AppLanguage.hindi: 'सत्यापन ईमेल भेजा गया! कृपया अपना इनबॉक्स जांचें।',
+    },
+    'validPhoneRequired': {
+      AppLanguage.english: 'Please enter a valid 10-digit mobile number',
+      AppLanguage.gujarati: 'કૃપા કરીને ૧૦ અંકનો માન્ય મોબાઈલ નંબર દાખલ કરો',
+      AppLanguage.hindi: 'कृपया 10 अंकों का मान्य मोबाइल नंबर दर्ज करें',
+    },
+    'saveAndContinue': {
+      AppLanguage.english: 'Save & Continue',
+      AppLanguage.gujarati: 'સાચવો અને આગળ વધો',
+      AppLanguage.hindi: 'सहेजें और आगे बढ़ें',
+    },
+    'deleteAccount': {
+      AppLanguage.english: 'Delete Account',
+      AppLanguage.gujarati: 'ખાતું કાઢી નાખો',
+      AppLanguage.hindi: 'खाता हटाएं',
+    },
+    'deleteAccountTitle': {
+      AppLanguage.english: 'Delete Account Permanently?',
+      AppLanguage.gujarati: 'ખાતું કાયમ માટે કાઢી નાખવું છે?',
+      AppLanguage.hindi: 'खाता स्थायी रूप से हटाएं?',
+    },
+    'deleteAccountWarning': {
+      AppLanguage.english:
+          'Are you sure you want to delete your account? All your personal information, records, and membership data will be permanently deleted. This action cannot be undone.',
+      AppLanguage.gujarati:
+          'શું તમે ખરેખર તમારું ખાતું કાઢી નાખવા માંગો છો? તમારી બધી અંગત માહિતી, હિસાબો અને સભ્યપદ વિગતો કાયમ માટે દૂર થઈ જશે. આ ક્રિયા પાછી ખેંચી શકાશે નહીં.',
+      AppLanguage.hindi:
+          'क्या आप वाकई अपना खाता हटाना चाहते हैं? आपकी सभी व्यक्तिगत जानकारी, रिकॉर्ड और सदस्यता डेटा स्थायी रूप से हटा दिया जाएगा। इसे पूर्ववत नहीं किया जा सकता।',
+    },
+    'deleteAccountSuccess': {
+      AppLanguage.english: 'Your account has been deleted successfully.',
+      AppLanguage.gujarati: 'તમારું ખાતું સફળતાપૂર્વક કાઢી નાખવામાં આવ્યું છે.',
+      AppLanguage.hindi: 'आपका खाता सफलतापूर्वक हटा दिया गया है।',
+    },
+    'cancel': {
+      AppLanguage.english: 'Cancel',
+      AppLanguage.gujarati: 'રદ કરો',
+      AppLanguage.hindi: 'रद्द करें',
+    },
+    'confirmDelete': {
+      AppLanguage.english: 'Delete Permanently',
+      AppLanguage.gujarati: 'કાયમ માટે કાઢી નાખો',
+      AppLanguage.hindi: 'स्थायी रूप से हटाएं',
     },
     'appTagline': {
       AppLanguage.english: 'Group Savings & Community Credit',

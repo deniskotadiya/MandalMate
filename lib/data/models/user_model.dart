@@ -1,25 +1,29 @@
 class UserModel {
   final String id;
-  final String phoneNumber;
+  final String email;
   final String name;
+  final String phoneNumber;
 
   const UserModel({
     required this.id,
-    required this.phoneNumber,
+    this.email = '',
     required this.name,
+    this.phoneNumber = '',
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
     return UserModel(
-      id: json['id'] as String,
-      phoneNumber: json['phoneNumber'] as String,
-      name: json['name'] as String,
+      id: json['id'] as String? ?? '',
+      email: json['email'] as String? ?? '',
+      name: json['name'] as String? ?? 'Member',
+      phoneNumber: json['phoneNumber'] as String? ?? '',
     );
   }
 
   Map<String, dynamic> toJson() => {
         'id': id,
-        'phoneNumber': phoneNumber,
+        'email': email,
         'name': name,
+        'phoneNumber': phoneNumber,
       };
 }

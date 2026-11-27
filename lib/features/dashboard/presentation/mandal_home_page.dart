@@ -5,13 +5,12 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../core/network/network_status.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/localization/app_language.dart';
-import '../../../core/localization/app_strings.dart';
 import '../../../core/widgets/language_selector_button.dart';
 import '../../../data/models/mandal_model.dart';
 import '../../../data/models/member_model.dart';
 import '../../../data/models/cycle_model.dart';
 import '../../../data/models/dues_model.dart';
+import '../../../data/models/join_request_model.dart';
 import '../../../data/repositories/repository_provider.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../notifications/data/notifications_provider.dart';
@@ -27,6 +26,12 @@ final mandalMembersProvider =
     FutureProvider.family.autoDispose<List<MemberModel>, String>((ref, id) {
   final repo = ref.watch(mandalRepositoryProvider);
   return repo.getMembers(id);
+});
+
+final mandalJoinRequestsProvider =
+    FutureProvider.family.autoDispose<List<JoinRequestModel>, String>((ref, id) {
+  final repo = ref.watch(mandalRepositoryProvider);
+  return repo.getJoinRequests(id);
 });
 
 final currentCycleProvider =
@@ -388,7 +393,131 @@ class _MandalHomePageState extends ConsumerState<MandalHomePage> with SingleTick
             ),
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 16),
+
+        // Pending Join Requests for Admin
+        ref.watch(mandalJoinRequestsProvider(mandal.id)).when(
+          data: (requests) {
+            final pending = requests.where((r) => r.isPending).toList();
+            if (pending.isEmpty) return const SizedBox.shrink();
+
+            return Container(
+              margin: const EdgeInsets.only(bottom: 18),
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.amber.shade50,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: Colors.amber.shade400, width: 1.5),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.person_add, color: Colors.orange, size: 22),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Pending Join Requests (${pending.length})',
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.black87),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  ...pending.map((req) => Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: Colors.grey.shade300),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(req.userName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.black87)),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: AppTheme.lightGreen,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                '${req.unitsCount} Units (₹${(req.unitsCount * mandal.baseUnitAmount).toInt()})',
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: AppTheme.primaryGreen),
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (req.userEmail.isNotEmpty)
+                          Text(req.userEmail, style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+                        const SizedBox(height: 10),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            OutlinedButton(
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: Colors.red.shade700,
+                                side: BorderSide(color: Colors.red.shade300),
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                              ),
+                              onPressed: () async {
+                                final repo = ref.read(mandalRepositoryProvider);
+                                await repo.respondJoinRequest(
+                                  mandalId: mandal.id,
+                                  requestId: req.id,
+                                  action: 'REJECT',
+                                );
+                                ref.refresh(mandalJoinRequestsProvider(mandal.id));
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text('Rejected request from ${req.userName}')),
+                                  );
+                                }
+                              },
+                              child: const Text('Reject (નામંજૂર)'),
+                            ),
+                            const SizedBox(width: 8),
+                            ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppTheme.primaryGreen,
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                              ),
+                              onPressed: () async {
+                                final repo = ref.read(mandalRepositoryProvider);
+                                await repo.respondJoinRequest(
+                                  mandalId: mandal.id,
+                                  requestId: req.id,
+                                  action: 'ACCEPT',
+                                );
+                                ref.refresh(mandalJoinRequestsProvider(mandal.id));
+                                ref.refresh(mandalMembersProvider(mandal.id));
+                                ref.refresh(mandalDetailsProvider(mandal.id));
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      backgroundColor: AppTheme.primaryGreen,
+                                      content: Text('${req.userName} is now an active member!'),
+                                    ),
+                                  );
+                                }
+                              },
+                              child: const Text('Accept (મંજૂર કરો)'),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  )),
+                ],
+              ),
+            );
+          },
+          loading: () => const SizedBox.shrink(),
+          error: (_, __) => const SizedBox.shrink(),
+        ),
 
         // Quick Actions Grid
         Text(
@@ -479,7 +608,11 @@ class _MandalHomePageState extends ConsumerState<MandalHomePage> with SingleTick
         const SizedBox(height: 8),
 
         ...members.map((member) {
-          final isDenis = member.name.contains('Denis');
+          final currentUser = ref.watch(authProvider).user;
+          final isMe = currentUser != null &&
+              (member.userId == currentUser.id ||
+                  member.phoneNumber.replaceAll(' ', '') ==
+                      currentUser.phoneNumber.replaceAll(' ', ''));
           final expectedContribution = member.unitsCount * mandal.baseUnitAmount * (cycle?.multiplier ?? 1);
           final hasLoan = member.activeLoanPrincipal > 0;
           final monthlyInterest = member.activeLoanPrincipal * (mandal.monthlyInterestRate / 100);
@@ -487,8 +620,8 @@ class _MandalHomePageState extends ConsumerState<MandalHomePage> with SingleTick
           return Card(
             child: ListTile(
               leading: CircleAvatar(
-                backgroundColor: isDenis ? AppTheme.primaryGreen : Colors.grey.shade200,
-                foregroundColor: isDenis ? Colors.white : AppTheme.textDark,
+                backgroundColor: isMe ? AppTheme.primaryGreen : Colors.grey.shade200,
+                foregroundColor: isMe ? Colors.white : AppTheme.textDark,
                 child: Text(member.unitsCount.toString(), style: const TextStyle(fontWeight: FontWeight.bold)),
               ),
               title: Row(

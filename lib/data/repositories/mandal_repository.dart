@@ -6,8 +6,38 @@ import '../models/loan_model.dart';
 import '../models/payment_model.dart';
 import '../models/dues_model.dart';
 import '../models/settlement_model.dart';
+import '../models/join_request_model.dart';
 
 abstract class MandalRepository {
+  // Email & Password Auth
+  Future<UserModel> signUpWithEmail({
+    required String name,
+    required String email,
+    required String password,
+  });
+  Future<UserModel> signInWithEmail({
+    required String email,
+    required String password,
+  });
+  Future<UserModel> signInWithApple({
+    required String email,
+    required String name,
+    required String appleUserId,
+  });
+  Future<UserModel> signInWithGoogle({
+    required String email,
+    required String name,
+    required String googleId,
+  });
+  Future<void> sendForgotPasswordEmail(String email);
+  Future<void> resendVerificationEmail(String email);
+  Future<UserModel> completeProfile({
+    required String phoneNumber,
+    String? name,
+  });
+  Future<void> deleteAccount();
+
+  // Phone Auth (Legacy / Alternate)
   Future<UserModel> requestOtp(String phoneNumber);
   Future<UserModel> verifyOtp(String phoneNumber, String otp);
   Future<UserModel?> getCurrentUser();
@@ -26,10 +56,18 @@ abstract class MandalRepository {
     required int defaultMeetingDay,
     required int adminUnits,
   });
-  Future<MandalModel> joinMandalByCode({
+  Future<JoinMandalResult> joinMandalByCode({
     required String inviteCode,
     required int unitsCount,
   });
+  Future<List<JoinRequestModel>> getJoinRequests(String mandalId);
+  Future<void> respondJoinRequest({
+    required String mandalId,
+    required String requestId,
+    required String action,
+    int? unitsCount,
+  });
+  Future<List<JoinRequestModel>> getMyJoinRequests();
 
   Future<List<MemberModel>> getMembers(String mandalId);
   Future<MemberModel> addMember({

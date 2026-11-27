@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../../../core/localization/app_language.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
@@ -70,6 +71,14 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     super.dispose();
   }
 
+  Future<void> _completeOnboarding() async {
+    const storage = FlutterSecureStorage();
+    await storage.write(key: 'has_seen_onboarding', value: 'true');
+    if (mounted) {
+      context.go('/auth/login');
+    }
+  }
+
   void _onNext() {
     if (_currentPage < _slides.length - 1) {
       _pageController.nextPage(
@@ -77,7 +86,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         curve: Curves.easeInOut,
       );
     } else {
-      context.go('/auth/login');
+      _completeOnboarding();
     }
   }
 
@@ -98,7 +107,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                 children: [
                   LanguageSelectorButton(isLightBackground: !isDark),
                   TextButton(
-                    onPressed: () => context.go('/auth/login'),
+                    onPressed: _completeOnboarding,
                     child: Text(
                       lang.tr('skip'),
                       style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),

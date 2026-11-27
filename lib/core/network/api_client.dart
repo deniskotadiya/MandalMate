@@ -31,7 +31,48 @@ class ApiClient {
           }
           return handler.next(options);
         },
-        onError: (DioException error, handler) {
+        onError: (DioException error, handler) async {
+          final isConnError = error.type == DioExceptionType.connectionError ||
+              error.type == DioExceptionType.connectionTimeout;
+          final alreadyRetried =
+              error.requestOptions.extra['candidate_retried'] == true;
+
+          if (isConnError && !alreadyRetried) {
+            final currentBase = dio.options.baseUrl;
+            for (final candidate in ApiEndpoints.candidateBaseUrls) {
+              if (candidate == currentBase) continue;
+              try {
+                final retryDio = Dio(
+                  BaseOptions(
+                    baseUrl: candidate,
+                    connectTimeout: const Duration(seconds: 4),
+                    receiveTimeout: const Duration(seconds: 4),
+                    headers: error.requestOptions.headers,
+                  ),
+                );
+
+                final response = await retryDio.request(
+                  error.requestOptions.path,
+                  data: error.requestOptions.data,
+                  queryParameters: error.requestOptions.queryParameters,
+                  options: Options(
+                    method: error.requestOptions.method,
+                    extra: {
+                      ...error.requestOptions.extra,
+                      'candidate_retried': true,
+                    },
+                  ),
+                );
+
+                // Succeeded! Lock in candidate as current baseUrl for future calls
+                dio.options.baseUrl = candidate;
+                return handler.resolve(response);
+              } catch (_) {
+                // Try next candidate URL
+              }
+            }
+          }
+
           return handler.next(error);
         },
       ),
