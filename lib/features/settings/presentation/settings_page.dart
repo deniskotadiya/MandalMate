@@ -98,9 +98,20 @@ class SettingsPage extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          user?.name ?? 'Member',
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                user?.name ?? 'Member',
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                              ),
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.edit_outlined, size: 20, color: AppTheme.primaryGreen),
+                              tooltip: 'Edit Profile Name',
+                              onPressed: () => _showEditNameDialog(context, ref, user?.name ?? ''),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 4),
                         Row(
@@ -142,6 +153,23 @@ class SettingsPage extends ConsumerWidget {
           Card(
             child: Column(
               children: [
+                ListTile(
+                  leading: const CircleAvatar(
+                    backgroundColor: AppTheme.lightGreen,
+                    child: Icon(Icons.badge_outlined, color: AppTheme.primaryGreen, size: 20),
+                  ),
+                  title: const Text(
+                    'Change Profile Name (પ્રોફાઇલ નામ બદલો)',
+                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+                  ),
+                  subtitle: Text(
+                    user != null ? 'Current: ${user.name}' : '',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  trailing: const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey),
+                  onTap: () => _showEditNameDialog(context, ref, user?.name ?? ''),
+                ),
+                const Divider(height: 1),
                 ListTile(
                   leading: const CircleAvatar(
                     backgroundColor: AppTheme.lightGreen,
@@ -362,6 +390,103 @@ class SettingsPage extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+
+  void _showEditNameDialog(BuildContext context, WidgetRef ref, String currentName) {
+    final controller = TextEditingController(text: currentName);
+    final formKey = GlobalKey<FormState>();
+    bool isSaving = false;
+
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setDialogState) {
+            return AlertDialog(
+              title: const Row(
+                children: [
+                  Icon(Icons.edit, color: AppTheme.primaryGreen, size: 22),
+                  SizedBox(width: 8),
+                  Text('Change Profile Name', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                ],
+              ),
+              content: Form(
+                key: formKey,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Enter your new profile name. This name will appear on all your mandals & passbooks.',
+                      style: TextStyle(fontSize: 12, color: AppTheme.textMuted),
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: controller,
+                      autofocus: true,
+                      textCapitalization: TextCapitalization.words,
+                      decoration: const InputDecoration(
+                        labelText: 'Full Name (પૂરું નામ)',
+                        prefixIcon: Icon(Icons.person_outline),
+                      ),
+                      validator: (val) {
+                        if (val == null || val.trim().isEmpty) {
+                          return 'Please enter your name';
+                        }
+                        return null;
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: isSaving ? null : () => Navigator.pop(ctx),
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton(
+                  onPressed: isSaving
+                      ? null
+                      : () async {
+                          if (!formKey.currentState!.validate()) return;
+                          setDialogState(() => isSaving = true);
+                          final success = await ref
+                              .read(authProvider.notifier)
+                              .updateProfileName(controller.text.trim());
+                          if (ctx.mounted) Navigator.pop(ctx);
+                          if (context.mounted) {
+                            if (success) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  backgroundColor: AppTheme.primaryGreen,
+                                  content: Text('Profile name updated to "${controller.text.trim()}"!'),
+                                ),
+                              );
+                            } else {
+                              final err = ref.read(authProvider).error ?? 'Failed to update name';
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  backgroundColor: AppTheme.alertRed,
+                                  content: Text(err),
+                                ),
+                              );
+                            }
+                          }
+                        },
+                  child: isSaving
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                        )
+                      : const Text('Save (સાચવો)'),
+                ),
+              ],
+            );
+          },
+        );
+      },
     );
   }
 }

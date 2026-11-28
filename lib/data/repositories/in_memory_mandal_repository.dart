@@ -116,6 +116,17 @@ class InMemoryMandalRepository implements MandalRepository {
   }
 
   @override
+  Future<UserModel> updateProfileName(String name) async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    if (_currentUser != null) {
+      _currentUser = _currentUser!.copyWith(name: name);
+      return _currentUser!;
+    }
+    _currentUser = UserModel(id: 'me', name: name, phoneNumber: '+91 98765 43210');
+    return _currentUser!;
+  }
+
+  @override
   Future<void> deleteAccount() async {
     await Future.delayed(const Duration(milliseconds: 200));
     if (_currentUser != null) {

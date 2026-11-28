@@ -35,6 +35,7 @@ abstract class MandalRepository {
     required String phoneNumber,
     String? name,
   });
+  Future<UserModel> updateProfileName(String name);
   Future<void> deleteAccount();
 
   // Phone Auth (Legacy / Alternate)

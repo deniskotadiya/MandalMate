@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/ads/ad_helper.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/member_model.dart';
 import '../../../data/models/mandal_model.dart';
@@ -101,6 +102,7 @@ class _RecordPaymentPageState extends ConsumerState<RecordPaymentPage> {
           ),
         );
         context.pop();
+        AdHelper.showInterstitialAd();
       }
     } catch (e) {
       if (mounted) {

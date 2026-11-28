@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/theme_provider.dart';
+import '../../../core/ads/ad_helper.dart';
 import '../../../core/localization/app_language.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/widgets/language_selector_button.dart';
@@ -156,23 +157,29 @@ class _MandalSelectionPageState extends ConsumerState<MandalSelectionPage> {
           ),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _selectedTabIndex,
-        onDestinationSelected: (index) {
-          setState(() {
-            _selectedTabIndex = index;
-          });
-        },
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.admin_panel_settings_outlined),
-            selectedIcon: const Icon(Icons.admin_panel_settings_rounded, color: AppTheme.primaryGreen),
-            label: 'Admin (${lang.tr('adminTab')})',
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.groups_outlined),
-            selectedIcon: const Icon(Icons.groups_rounded, color: AppTheme.primaryGreen),
-            label: 'Member (${lang.tr('memberTab')})',
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const AdBannerWidget(),
+          NavigationBar(
+            selectedIndex: _selectedTabIndex,
+            onDestinationSelected: (index) {
+              setState(() {
+                _selectedTabIndex = index;
+              });
+            },
+            destinations: [
+              NavigationDestination(
+                icon: const Icon(Icons.admin_panel_settings_outlined),
+                selectedIcon: const Icon(Icons.admin_panel_settings_rounded, color: AppTheme.primaryGreen),
+                label: 'Admin (${lang.tr('adminTab')})',
+              ),
+              NavigationDestination(
+                icon: const Icon(Icons.groups_outlined),
+                selectedIcon: const Icon(Icons.groups_rounded, color: AppTheme.primaryGreen),
+                label: 'Member (${lang.tr('memberTab')})',
+              ),
+            ],
           ),
         ],
       ),

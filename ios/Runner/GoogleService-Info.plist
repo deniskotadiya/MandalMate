@@ -3,11 +3,11 @@
 <plist version="1.0">
 <dict>
 	<key>CLIENT_ID</key>
-	<string>216353708880-jsr8bc10cudv0gnfbbpe5vmfgk7oe5et.apps.googleusercontent.com</string>
+	<string>216353708880-2gnlaidph10k12vrephqeknrufae8ufv.apps.googleusercontent.com</string>
 	<key>REVERSED_CLIENT_ID</key>
-	<string>com.googleusercontent.apps.216353708880-jsr8bc10cudv0gnfbbpe5vmfgk7oe5et</string>
+	<string>com.googleusercontent.apps.216353708880-2gnlaidph10k12vrephqeknrufae8ufv</string>
 	<key>ANDROID_CLIENT_ID</key>
-	<string>216353708880-tlj31e4n5a8476el10esimqfbf3nak1u.apps.googleusercontent.com</string>
+	<string>216353708880-5go97rkrav1o25m1n6164v4rd4dee1cr.apps.googleusercontent.com</string>
 	<key>API_KEY</key>
 	<string>AIzaSyDvteB3sDpt8W_sDuZfX4d1aTdJSMIXO-E</string>
 	<key>GCM_SENDER_ID</key>
@@ -15,7 +15,7 @@
 	<key>PLIST_VERSION</key>
 	<string>1</string>
 	<key>BUNDLE_ID</key>
-	<string>com.example.mandalMate</string>
+	<string>com.mandalmate.app</string>
 	<key>PROJECT_ID</key>
 	<string>mandalmate-9136b</string>
 	<key>STORAGE_BUCKET</key>
@@ -31,6 +31,6 @@
 	<key>IS_SIGNIN_ENABLED</key>
 	<true></true>
 	<key>GOOGLE_APP_ID</key>
-	<string>1:216353708880:ios:6c36a3b8b1669c56b9ea55</string>
+	<string>1:216353708880:ios:d106e1bb442ffc91b9ea55</string>
 </dict>
 </plist>

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import '../../../core/ads/ad_helper.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/repositories/repository_provider.dart';
 
@@ -114,6 +115,7 @@ class _CreateMandalPageState extends ConsumerState<CreateMandalPage> {
           ),
         );
         context.pop();
+        AdHelper.showInterstitialAd();
       }
     } catch (e) {
       if (mounted) {
@@ -426,14 +428,22 @@ class _CreateMandalPageState extends ConsumerState<CreateMandalPage> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      'Existing Members (${_oldMembers.length})',
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                    Expanded(
+                      child: Text(
+                        'Existing Members (${_oldMembers.length})',
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                      ),
                     ),
+                    const SizedBox(width: 8),
                     TextButton.icon(
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
                       onPressed: _addOldMemberRow,
                       icon: const Icon(Icons.person_add, size: 18),
-                      label: const Text('Add Member (સભ્ય ઉમેરો)'),
+                      label: const Text('+ Add Member'),
                     ),
                   ],
                 ),

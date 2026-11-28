@@ -192,6 +192,26 @@ class RemoteMandalRepository implements MandalRepository {
   }
 
   @override
+  Future<UserModel> updateProfileName(String name) async {
+    try {
+      final res = await apiClient.dio.post(
+        ApiEndpoints.updateProfile,
+        data: {'name': name},
+      );
+      final user = UserModel.fromJson(res.data['user'] as Map<String, dynamic>);
+      await _storage.write(key: 'current_user_data', value: jsonEncode(user.toJson()));
+      await _storage.write(key: 'user_name', value: user.name);
+      return user;
+    } on DioException catch (e) {
+      if (e.response != null && e.response?.data is Map) {
+        final err = e.response?.data['error'] ?? e.response?.data['message'];
+        if (err != null) throw Exception(err);
+      }
+      rethrow;
+    }
+  }
+
+  @override
   Future<void> deleteAccount() async {
     try {
       await apiClient.dio.delete(ApiEndpoints.deleteAccount);

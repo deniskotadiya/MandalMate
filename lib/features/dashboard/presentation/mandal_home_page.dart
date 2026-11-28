@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
+import '../../../core/ads/ad_helper.dart';
 import '../../../core/network/network_status.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/language_selector_button.dart';
@@ -243,6 +244,9 @@ class _MandalHomePageState extends ConsumerState<MandalHomePage> with SingleTick
                           ),
               ),
             ],
+          ),
+          bottomNavigationBar: const SafeArea(
+            child: AdBannerWidget(),
           ),
         );
       },

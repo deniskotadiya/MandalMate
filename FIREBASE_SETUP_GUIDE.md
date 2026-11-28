@@ -31,7 +31,7 @@ This guide provides a beginner-friendly walkthrough to set up **Firebase** for *
 1. On your Firebase project dashboard, click the **Android** icon (`</>`).
 2. **Android package name**: Enter:
    ```
-   com.example.mandal_mate
+   com.mandalmate.app
    ```
 3. **App nickname**: `MandalMate Android`
 4. Click **Register app**.
@@ -67,7 +67,7 @@ This guide provides a beginner-friendly walkthrough to set up **Firebase** for *
 1. On the Firebase project dashboard, click **Add app** -> **iOS**.
 2. **Apple bundle ID**: Enter:
    ```
-   com.example.mandalMate
+   com.mandalmate.app
    ```
 3. Click **Register app**.
 4. Download **`GoogleService-Info.plist`**.
@@ -149,7 +149,7 @@ void main() async {
 ## Summary Checklist
 
 - [ ] Firebase project created (`MandalMate`).
-- [ ] Android app added (`com.example.mandal_mate`) and `google-services.json` placed in `android/app/`.
+- [ ] Android app added (`com.mandalmate.app`) and `google-services.json` placed in `android/app/`.
 - [ ] Phone Authentication enabled with test phone numbers (`+91 98765 43210` / `123456`).
 - [ ] SHA-1 fingerprint added for automatic SMS retrieval.
 - [ ] Backend server running locally via `python3 backend/server.py` or deployed to Render.

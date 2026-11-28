@@ -1,4 +1,4 @@
-package com.example.mandal_mate
+package com.mandalmate.app
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -1,15 +1,16 @@
 class ApiEndpoints {
   // Primary endpoint:
+  // - Physical Phone on Local Wi-Fi: 'http://192.168.1.16:3000/api/v1' (Mac's Local IP)
   // - USB Connected Physical Phone: 'http://127.0.0.1:3000/api/v1' (via adb reverse tcp:3000 tcp:3000)
-  // - Physical Phone on Local Wi-Fi: 'http://192.168.1.177:3000/api/v1'
   // - Android Emulator: 'http://10.0.2.2:3000/api/v1'
   // - iOS Simulator / Web: 'http://localhost:3000/api/v1'
-  static const String baseUrl = 'http://127.0.0.1:3000/api/v1';
+  static const String baseUrl = 'http://192.168.1.16:3000/api/v1';
 
   // Candidate Base URLs attempted automatically on connection error
   static const List<String> candidateBaseUrls = [
+    'http://192.168.1.16:3000/api/v1',
     'http://127.0.0.1:3000/api/v1',
-    'http://192.168.1.177:3000/api/v1',
+    'http://192.168.1.18:3000/api/v1',
     'http://10.0.2.2:3000/api/v1',
     'http://localhost:3000/api/v1',
   ];
@@ -22,6 +23,7 @@ class ApiEndpoints {
   static const String googleSignIn = '/auth/google';
   static const String resendVerificationEmail = '/auth/resend-verification-email';
   static const String completeProfile = '/users/me/complete-profile';
+  static const String updateProfile = '/users/me/update-profile';
   static const String requestOtp = '/auth/request-otp';
   static const String verifyOtp = '/auth/verify-otp';
   static const String currentUser = '/users/me';

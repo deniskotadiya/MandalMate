@@ -389,6 +389,31 @@ app.post('/api/v1/users/me/complete-profile', (req, res) => {
   });
 });
 
+app.post('/api/v1/users/me/update-profile', (req, res) => {
+  if (!state.currentUser) return res.status(401).json({ error: 'Unauthorized' });
+  const name = (req.body.name || '').trim();
+  if (!name) return res.status(400).json({ error: 'Name cannot be empty.' });
+
+  state.currentUser.name = name;
+  const email = state.currentUser.email;
+  if (email && state.users[email]) {
+    state.users[email].name = name;
+  }
+  const userId = state.currentUser.id;
+  for (const mList of Object.values(state.members)) {
+    for (const mem of mList) {
+      if (mem.userId === userId || mem.phoneNumber === state.currentUser.phoneNumber) {
+        mem.name = name;
+      }
+    }
+  }
+  res.json({
+    success: true,
+    message: 'Profile name updated successfully.',
+    user: state.currentUser,
+  });
+});
+
 // Web Landing Page for Shared Mandal Link
 app.get('/join', (req, res) => {
   const code = (req.query.code || '').trim().toUpperCase();
@@ -422,7 +447,7 @@ app.get('/join', (req, res) => {
     <div class="info-pill">${unitAmt} / મહિને પ્રતિ નામ</div>
     <div class="code-box">${code}</div>
     <a class="btn" href="mandalmate://join?code=${code}">Open in MandalMate App</a>
-    <a class="btn btn-sec" href="https://play.google.com/store/apps/details?id=com.example.mandal_mate">Get on Google Play Store</a>
+    <a class="btn btn-sec" href="https://play.google.com/store/apps/details?id=com.mandalmate.app">Get on Google Play Store</a>
     <a class="btn btn-sec" href="https://apps.apple.com/app/mandalmate/id674000000">Get on App Store</a>
   </div>
   <script>

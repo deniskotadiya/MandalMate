@@ -166,7 +166,7 @@ class MandalApiHandler(BaseHTTPRequestHandler):
         <div class="info-pill">{unit_amt} / મહિને પ્રતિ નામ</div>
         <div class="code-box">{code}</div>
         <a class="btn" href="mandalmate://join?code={code}">Open in MandalMate App</a>
-        <a class="btn btn-sec" href="https://play.google.com/store/apps/details?id=com.example.mandal_mate">Get on Google Play Store</a>
+        <a class="btn btn-sec" href="https://play.google.com/store/apps/details?id=com.mandalmate.app">Get on Google Play Store</a>
         <a class="btn btn-sec" href="https://apps.apple.com/app/mandalmate/id674000000">Get on App Store</a>
     </div>
     <script>
@@ -703,6 +703,31 @@ class MandalApiHandler(BaseHTTPRequestHandler):
             return self._send_json(200, {
                 "success": True,
                 "message": "Profile updated successfully.",
+                "user": state["current_user"],
+            })
+
+        # Update Profile Name: POST /api/v1/users/me/update-profile
+        if path == "/api/v1/users/me/update-profile":
+            name = body.get("name", "").strip()
+            if not name:
+                return self._send_json(400, {"error": "Name cannot be empty."})
+
+            if state["current_user"]:
+                state["current_user"]["name"] = name
+                email = state["current_user"].get("email")
+                if email and email in state["users"]:
+                    state["users"][email]["name"] = name
+                user_id = state["current_user"].get("id")
+                for m_list in state["members"].values():
+                    for mem in m_list:
+                        if mem.get("userId") == user_id or mem.get("phoneNumber") == state["current_user"].get("phoneNumber"):
+                            mem["name"] = name
+                save_db()
+
+            print(f"[PROFILE] Profile name updated for user: {state['current_user']}")
+            return self._send_json(200, {
+                "success": True,
+                "message": "Profile name updated successfully.",
                 "user": state["current_user"],
             })
 

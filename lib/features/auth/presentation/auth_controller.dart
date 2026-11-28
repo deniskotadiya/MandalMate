@@ -412,6 +412,27 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   // ==========================================
+  // UPDATE PROFILE NAME
+  // ==========================================
+  Future<bool> updateProfileName(String newName) async {
+    state = state.copyWith(isLoading: true, error: null);
+    try {
+      final repo = ref.read(mandalRepositoryProvider);
+      final user = await repo.updateProfileName(newName.trim());
+      state = state.copyWith(
+        isLoading: false,
+        user: user,
+        error: null,
+      );
+      return true;
+    } catch (e) {
+      final msg = e.toString().replaceFirst('Exception: ', '');
+      state = state.copyWith(isLoading: false, error: msg);
+      return false;
+    }
+  }
+
+  // ==========================================
   // DELETE ACCOUNT
   // ==========================================
   Future<bool> deleteAccount() async {

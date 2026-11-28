@@ -20,6 +20,20 @@ class UserModel {
     );
   }
 
+  UserModel copyWith({
+    String? id,
+    String? email,
+    String? name,
+    String? phoneNumber,
+  }) {
+    return UserModel(
+      id: id ?? this.id,
+      email: email ?? this.email,
+      name: name ?? this.name,
+      phoneNumber: phoneNumber ?? this.phoneNumber,
+    );
+  }
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'email': email,
