@@ -410,41 +410,73 @@ class InMemoryMandalRepository implements MandalRepository {
     required double monthlyInterestRate,
     required int defaultMeetingDay,
     required int adminUnits,
+    bool isOngoing = false,
+    String? startedAt,
+    int currentCycleNumber = 1,
+    double previousCollectedPool = 0.0,
+    double previousInterestEarned = 0.0,
+    List<Map<String, dynamic>>? existingMembers,
   }) async {
     await Future.delayed(const Duration(milliseconds: 400));
     final id = 'mandal-${DateTime.now().millisecondsSinceEpoch}';
     final inviteCode = '${name.substring(0, min(4, name.length)).toUpperCase()}-${Random().nextInt(9000) + 1000}';
 
+    int totalU = adminUnits;
+    int memberCount = 1;
+    final memList = <MemberModel>[
+      MemberModel(
+        id: 'mem-${DateTime.now().millisecondsSinceEpoch}',
+        mandalId: id,
+        userId: _currentUser?.id ?? 'user-admin',
+        name: '${_currentUser?.name ?? "Admin"} (Admin)',
+        phoneNumber: _currentUser?.phoneNumber ?? '',
+        unitsCount: adminUnits,
+        role: 'ADMIN',
+      )
+    ];
+
+    if (existingMembers != null) {
+      for (int i = 0; i < existingMembers.length; i++) {
+        final em = existingMembers[i];
+        final u = em['unitsCount'] as int? ?? 1;
+        totalU += u;
+        memberCount += 1;
+        memList.add(MemberModel(
+          id: 'mem-$id-old-$i',
+          mandalId: id,
+          userId: 'user-ext-$i',
+          name: em['name'] as String? ?? 'Member $i',
+          phoneNumber: em['phoneNumber'] as String? ?? '',
+          unitsCount: u,
+          role: 'MEMBER',
+          activeLoanPrincipal: (em['activeLoanPrincipal'] as num?)?.toDouble() ?? 0.0,
+        ));
+      }
+    }
+
     final newMandal = MandalModel(
       id: id,
       name: name,
-      creatorUserId: _currentUser?.id ?? 'user-denis',
+      creatorUserId: _currentUser?.id ?? 'user-admin',
       baseUnitAmount: baseUnitAmount,
       monthlyInterestRate: monthlyInterestRate,
       defaultMeetingDay: defaultMeetingDay,
       inviteCode: inviteCode,
       status: 'ACTIVE',
-      totalUnits: adminUnits,
-      memberCount: 1,
-      totalPoolCollected: 0.0,
+      totalUnits: totalU,
+      memberCount: memberCount,
+      totalPoolCollected: previousCollectedPool,
       totalActiveLoans: 0.0,
-      totalInterestEarned: 0.0,
+      totalInterestEarned: previousInterestEarned,
+      isOngoing: isOngoing,
+      startedAt: startedAt,
+      currentCycleNumber: currentCycleNumber,
+      previousCollectedPool: previousCollectedPool,
+      previousInterestEarned: previousInterestEarned,
     );
 
     _mandals.add(newMandal);
-
-    // Creator is automatically added as ADMIN with their specified units
-    _members[id] = [
-      MemberModel(
-        id: 'mem-${DateTime.now().millisecondsSinceEpoch}',
-        mandalId: id,
-        userId: _currentUser?.id ?? 'user-denis',
-        name: '${_currentUser?.name ?? "Admin"} (Admin)',
-        phoneNumber: _currentUser?.phoneNumber ?? '+91 98765 43210',
-        unitsCount: adminUnits,
-        role: 'ADMIN',
-      )
-    ];
+    _members[id] = memList;
 
     final now = DateTime.now();
     _cycles[id] = CycleModel(
@@ -620,6 +652,62 @@ class InMemoryMandalRepository implements MandalRepository {
       );
     }
     return newMember;
+  }
+
+  @override
+  Future<MemberModel> addExistingMember({
+    required String mandalId,
+    required String name,
+    required String phoneNumber,
+    required int unitsCount,
+    double? activeLoanPrincipal,
+    double? monthlyInterestRate,
+  }) async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    final memberId = 'mem-${DateTime.now().millisecondsSinceEpoch}';
+    final newMember = MemberModel(
+      id: memberId,
+      mandalId: mandalId,
+      userId: 'user-${DateTime.now().millisecondsSinceEpoch}',
+      name: name,
+      phoneNumber: phoneNumber,
+      unitsCount: unitsCount,
+      role: 'MEMBER',
+      activeLoanPrincipal: activeLoanPrincipal ?? 0.0,
+    );
+    final list = _members[mandalId] ?? [];
+    list.add(newMember);
+    _members[mandalId] = list;
+
+    final idx = _mandals.indexWhere((m) => m.id == mandalId);
+    if (idx != -1) {
+      final current = _mandals[idx];
+      _mandals[idx] = current.copyWith(
+        totalUnits: current.totalUnits + unitsCount,
+        memberCount: current.memberCount + 1,
+        totalActiveLoans: current.totalActiveLoans + (activeLoanPrincipal ?? 0.0),
+      );
+    }
+    return newMember;
+  }
+
+  @override
+  Future<Map<String, dynamic>> getMandalPreviewByCode(String inviteCode) async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    final m = _mandals.firstWhere(
+      (x) => x.inviteCode.toUpperCase() == inviteCode.trim().toUpperCase(),
+      orElse: () => throw Exception('Mandal not found with code $inviteCode'),
+    );
+    return {
+      'id': m.id,
+      'name': m.name,
+      'baseUnitAmount': m.baseUnitAmount,
+      'monthlyInterestRate': m.monthlyInterestRate,
+      'defaultMeetingDay': m.defaultMeetingDay,
+      'totalUnits': m.totalUnits,
+      'memberCount': m.memberCount,
+      'inviteCode': m.inviteCode,
+    };
   }
 
   @override

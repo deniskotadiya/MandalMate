@@ -100,12 +100,15 @@ final appRouter = GoRouter(
     ),
     GoRoute(
       path: '/join-mandal',
-      pageBuilder: (context, state) => buildSmoothPageTransition(
-        context: context,
-        state: state,
-        slideFromBottom: true,
-        child: const JoinMandalPage(),
-      ),
+      pageBuilder: (context, state) {
+        final code = state.uri.queryParameters['code'];
+        return buildSmoothPageTransition(
+          context: context,
+          state: state,
+          slideFromBottom: true,
+          child: JoinMandalPage(initialCode: code),
+        );
+      },
     ),
     GoRoute(
       path: '/mandal/:id',

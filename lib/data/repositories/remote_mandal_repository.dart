@@ -302,6 +302,12 @@ class RemoteMandalRepository implements MandalRepository {
     required double monthlyInterestRate,
     required int defaultMeetingDay,
     required int adminUnits,
+    bool isOngoing = false,
+    String? startedAt,
+    int currentCycleNumber = 1,
+    double previousCollectedPool = 0.0,
+    double previousInterestEarned = 0.0,
+    List<Map<String, dynamic>>? existingMembers,
   }) async {
     final res = await apiClient.dio.post(
       ApiEndpoints.mandals,
@@ -311,9 +317,43 @@ class RemoteMandalRepository implements MandalRepository {
         'monthlyInterestRate': monthlyInterestRate,
         'defaultMeetingDay': defaultMeetingDay,
         'adminUnits': adminUnits,
+        'isOngoing': isOngoing,
+        if (startedAt != null) 'startedAt': startedAt,
+        'currentCycleNumber': currentCycleNumber,
+        'previousCollectedPool': previousCollectedPool,
+        'previousInterestEarned': previousInterestEarned,
+        if (existingMembers != null) 'existingMembers': existingMembers,
       },
     );
     return MandalModel.fromJson(res.data['mandal'] as Map<String, dynamic>);
+  }
+
+  @override
+  Future<MemberModel> addExistingMember({
+    required String mandalId,
+    required String name,
+    required String phoneNumber,
+    required int unitsCount,
+    double? activeLoanPrincipal,
+    double? monthlyInterestRate,
+  }) async {
+    final res = await apiClient.dio.post(
+      ApiEndpoints.addExistingMember(mandalId),
+      data: {
+        'name': name,
+        'phoneNumber': phoneNumber,
+        'unitsCount': unitsCount,
+        if (activeLoanPrincipal != null) 'activeLoanPrincipal': activeLoanPrincipal,
+        if (monthlyInterestRate != null) 'monthlyInterestRate': monthlyInterestRate,
+      },
+    );
+    return MemberModel.fromJson(res.data['member'] as Map<String, dynamic>);
+  }
+
+  @override
+  Future<Map<String, dynamic>> getMandalPreviewByCode(String inviteCode) async {
+    final res = await apiClient.dio.get(ApiEndpoints.mandalPreview(inviteCode.trim().toUpperCase()));
+    return Map<String, dynamic>.from(res.data as Map);
   }
 
   @override

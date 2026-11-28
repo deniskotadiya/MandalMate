@@ -33,6 +33,7 @@ class ApiEndpoints {
   // Mandals
   static const String mandals = '/mandals';
   static String mandalDetails(String id) => '/mandals/$id';
+  static String mandalPreview(String code) => '/mandals/preview?code=$code';
   static const String joinByCode = '/mandals/join-by-code';
   static String mandalJoinRequests(String mandalId) => '/mandals/$mandalId/join-requests';
   static String respondJoinRequest(String mandalId, String requestId) =>
@@ -41,6 +42,7 @@ class ApiEndpoints {
 
   // Members
   static String mandalMembers(String mandalId) => '/mandals/$mandalId/members';
+  static String addExistingMember(String mandalId) => '/mandals/$mandalId/members/add-existing';
 
   // Cycles & Collections
   static String mandalCycles(String mandalId) => '/mandals/$mandalId/cycles';

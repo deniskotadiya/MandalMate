@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:share_plus/share_plus.dart';
 import '../../../core/network/network_status.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/language_selector_button.dart';
@@ -163,17 +164,27 @@ class _MandalHomePageState extends ConsumerState<MandalHomePage> with SingleTick
                 tooltip: 'Settings',
                 onPressed: () => context.push('/settings'),
               ),
-              // Share Invite Code
+              // Share Invite Link & Code
               IconButton(
                 icon: const Icon(Icons.share, size: 20),
-                tooltip: 'Copy Invite Code: ${mandal.inviteCode}',
-                onPressed: () {
-                  Clipboard.setData(ClipboardData(text: mandal.inviteCode));
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Invite code "${mandal.inviteCode}" copied to clipboard!'),
-                    ),
-                  );
+                tooltip: 'Share Mandal Invite Link',
+                onPressed: () async {
+                  final text = 'Join our Bachat Mandal "${mandal.name}" on MandalMate!\n\n'
+                      'Click to view details & join directly:\n'
+                      'https://mandalmate.com/join?code=${mandal.inviteCode}\n\n'
+                      'Or enter invite code in the app: ${mandal.inviteCode}';
+                  try {
+                    await Share.share(text, subject: 'Join ${mandal.name} on MandalMate');
+                  } catch (_) {
+                    Clipboard.setData(ClipboardData(text: mandal.inviteCode));
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('Invite code "${mandal.inviteCode}" copied to clipboard!'),
+                        ),
+                      );
+                    }
+                  }
                 },
               ),
               const SizedBox(width: 4),
@@ -597,6 +608,20 @@ class _MandalHomePageState extends ConsumerState<MandalHomePage> with SingleTick
                 'Members (${members.length}) • ${mandal.totalUnits} Total Units',
                 style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
               ),
+            ),
+            TextButton.icon(
+              style: TextButton.styleFrom(
+                foregroundColor: AppTheme.primaryGreen,
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              icon: const Icon(Icons.person_add_alt_1, size: 16),
+              label: const Text(
+                '+ Add Existing (જૂના સભ્ય)',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+              ),
+              onPressed: () => _showAddExistingMemberSheet(context, mandal),
             ),
             const SizedBox(width: 8),
             Text(
@@ -1172,6 +1197,175 @@ class _MandalHomePageState extends ConsumerState<MandalHomePage> with SingleTick
           ],
         ),
       ),
+    );
+  }
+
+  void _showAddExistingMemberSheet(BuildContext context, MandalModel mandal) {
+    final nameCtrl = TextEditingController();
+    final phoneCtrl = TextEditingController();
+    final unitsCtrl = TextEditingController(text: '1');
+    final loanCtrl = TextEditingController(text: '0');
+    final formKey = GlobalKey<FormState>();
+    bool isSaving = false;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            final bottomPadding = MediaQuery.of(ctx).viewInsets.bottom;
+            return Padding(
+              padding: EdgeInsets.only(
+                left: 20,
+                right: 20,
+                top: 20,
+                bottom: bottomPadding + 20,
+              ),
+              child: Form(
+                key: formKey,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'Add Existing Member (જૂના સભ્ય)',
+                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.close),
+                            onPressed: () => Navigator.pop(ctx),
+                          ),
+                        ],
+                      ),
+                      const Text(
+                        'Directly register a member from an ongoing mandal with their units & existing loan balance.',
+                        style: TextStyle(fontSize: 12, color: AppTheme.textMuted),
+                      ),
+                      const SizedBox(height: 16),
+                      TextFormField(
+                        controller: nameCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Member Full Name *',
+                          prefixIcon: Icon(Icons.person),
+                        ),
+                        validator: (v) => v == null || v.trim().isEmpty ? 'Enter member name' : null,
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: phoneCtrl,
+                        keyboardType: TextInputType.phone,
+                        decoration: const InputDecoration(
+                          labelText: 'Phone Number *',
+                          prefixIcon: Icon(Icons.phone),
+                        ),
+                        validator: (v) {
+                          if (v == null || v.trim().isEmpty) return 'Enter phone number';
+                          final clean = v.replaceAll(RegExp(r'\D'), '');
+                          if (clean.length < 10) return 'Enter 10-digit phone number';
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextFormField(
+                              controller: unitsCtrl,
+                              keyboardType: TextInputType.number,
+                              decoration: const InputDecoration(
+                                labelText: 'Units / Names *',
+                                prefixIcon: Icon(Icons.format_list_numbered),
+                              ),
+                              validator: (v) {
+                                final n = int.tryParse(v ?? '');
+                                if (n == null || n < 1) return 'Min 1 unit';
+                                return null;
+                              },
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: TextFormField(
+                              controller: loanCtrl,
+                              keyboardType: TextInputType.number,
+                              decoration: const InputDecoration(
+                                labelText: 'Active Loan (₹)',
+                                prefixIcon: Icon(Icons.currency_rupee),
+                              ),
+                              validator: (v) {
+                                if (v != null && v.trim().isNotEmpty) {
+                                  final num = double.tryParse(v.trim());
+                                  if (num == null || num < 0) return 'Invalid amount';
+                                }
+                                return null;
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 20),
+                      ElevatedButton(
+                        onPressed: isSaving
+                            ? null
+                            : () async {
+                                if (!formKey.currentState!.validate()) return;
+                                setSheetState(() => isSaving = true);
+                                try {
+                                  final repo = ref.read(mandalRepositoryProvider);
+                                  await repo.addExistingMember(
+                                    mandalId: mandal.id,
+                                    name: nameCtrl.text.trim(),
+                                    phoneNumber: phoneCtrl.text.trim(),
+                                    unitsCount: int.parse(unitsCtrl.text.trim()),
+                                    activeLoanPrincipal: double.tryParse(loanCtrl.text.trim()) ?? 0.0,
+                                  );
+                                  if (ctx.mounted) Navigator.pop(ctx);
+                                  ref.refresh(mandalMembersProvider(mandal.id));
+                                  ref.refresh(mandalDetailsProvider(mandal.id));
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        backgroundColor: AppTheme.primaryGreen,
+                                        content: Text('Member "${nameCtrl.text.trim()}" added successfully!'),
+                                      ),
+                                    );
+                                  }
+                                } catch (e) {
+                                  setSheetState(() => isSaving = false);
+                                  if (ctx.mounted) {
+                                    ScaffoldMessenger.of(ctx).showSnackBar(
+                                      SnackBar(
+                                        backgroundColor: AppTheme.alertRed,
+                                        content: Text(e.toString().replaceAll('Exception: ', '')),
+                                      ),
+                                    );
+                                  }
+                                }
+                              },
+                        child: isSaving
+                            ? const SizedBox(
+                                height: 20,
+                                width: 20,
+                                child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                              )
+                            : const Text('Add Member (સભ્ય ઉમેરો)'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 

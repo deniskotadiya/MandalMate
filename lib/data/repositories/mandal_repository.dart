@@ -55,7 +55,22 @@ abstract class MandalRepository {
     required double monthlyInterestRate,
     required int defaultMeetingDay,
     required int adminUnits,
+    bool isOngoing = false,
+    String? startedAt,
+    int currentCycleNumber = 1,
+    double previousCollectedPool = 0.0,
+    double previousInterestEarned = 0.0,
+    List<Map<String, dynamic>>? existingMembers,
   });
+  Future<MemberModel> addExistingMember({
+    required String mandalId,
+    required String name,
+    required String phoneNumber,
+    required int unitsCount,
+    double? activeLoanPrincipal,
+    double? monthlyInterestRate,
+  });
+  Future<Map<String, dynamic>> getMandalPreviewByCode(String inviteCode);
   Future<JoinMandalResult> joinMandalByCode({
     required String inviteCode,
     required int unitsCount,

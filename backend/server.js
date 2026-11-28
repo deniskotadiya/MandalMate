@@ -389,6 +389,74 @@ app.post('/api/v1/users/me/complete-profile', (req, res) => {
   });
 });
 
+// Web Landing Page for Shared Mandal Link
+app.get('/join', (req, res) => {
+  const code = (req.query.code || '').trim().toUpperCase();
+  const target = state.mandals.find((m) => m.inviteCode.toUpperCase() === code);
+  const mName = target ? target.name : 'Bachat Mandal';
+  const unitAmt = target ? `₹${target.baseUnitAmount.toLocaleString()}` : '₹1,000';
+
+  res.send(`<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Join ${mName} on MandalMate</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0E3B2E; color: #fff; margin: 0; padding: 20px; text-align: center; }
+    .card { background: #fff; color: #1F2937; border-radius: 20px; padding: 32px 24px; max-width: 400px; margin: 30px auto; box-shadow: 0 12px 30px rgba(0,0,0,0.25); }
+    .logo { width: 76px; height: 76px; background: #0E3B2E; border-radius: 50%; margin: 0 auto 16px; display: flex; align-items: center; justify-content: center; font-size: 34px; }
+    h1 { font-size: 24px; margin: 0 0 6px; color: #0E3B2E; }
+    .sub { font-size: 14px; color: #6B7280; margin: 0 0 18px; }
+    .info-pill { display: inline-block; background: #E8F5E9; color: #0E3B2E; padding: 6px 14px; border-radius: 20px; font-weight: 600; font-size: 13px; margin-bottom: 20px; }
+    .code-box { background: #F3F4F6; border: 2px dashed #0E3B2E; padding: 14px; border-radius: 12px; font-weight: bold; font-size: 22px; letter-spacing: 2px; color: #0E3B2E; margin-bottom: 24px; }
+    .btn { display: block; width: 100%; box-sizing: border-box; background: #0E3B2E; color: #fff; text-decoration: none; padding: 14px; border-radius: 12px; font-weight: 600; font-size: 16px; margin-bottom: 12px; }
+    .btn-sec { background: #F3F4F6; color: #374151; border: 1px solid #D1D5DB; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo">👥</div>
+    <h1>${mName}</h1>
+    <div class="sub">બચત મંડળ આમંત્રણ (Mandal Invitation)</div>
+    <div class="info-pill">${unitAmt} / મહિને પ્રતિ નામ</div>
+    <div class="code-box">${code}</div>
+    <a class="btn" href="mandalmate://join?code=${code}">Open in MandalMate App</a>
+    <a class="btn btn-sec" href="https://play.google.com/store/apps/details?id=com.example.mandal_mate">Get on Google Play Store</a>
+    <a class="btn btn-sec" href="https://apps.apple.com/app/mandalmate/id674000000">Get on App Store</a>
+  </div>
+  <script>
+    if (/Android|iPhone|iPad/i.test(navigator.userAgent)) {
+      setTimeout(function() {
+        window.location.href = "mandalmate://join?code=${code}";
+      }, 300);
+    }
+  </script>
+</body>
+</html>`);
+});
+
+// Mandal Preview
+app.get('/api/v1/mandals/preview', (req, res) => {
+  const code = (req.query.code || '').trim().toUpperCase();
+  const target = state.mandals.find((m) => m.inviteCode.toUpperCase() === code);
+  if (!target) return res.status(404).json({ error: `Mandal not found with code '${code}'` });
+  res.json({
+    mandal: {
+      id: target.id,
+      name: target.name,
+      baseUnitAmount: target.baseUnitAmount,
+      monthlyInterestRate: target.monthlyInterestRate,
+      defaultMeetingDay: target.defaultMeetingDay,
+      totalUnits: target.totalUnits,
+      memberCount: target.memberCount,
+      inviteCode: target.inviteCode,
+      isOngoing: target.isOngoing || false,
+      currentCycleNumber: target.currentCycleNumber || 1,
+    },
+  });
+});
+
 // Mandals
 app.get('/api/v1/mandals', (req, res) => {
   if (!state.currentUser) return res.json({ mandals: [] });
@@ -408,54 +476,179 @@ app.get('/api/v1/mandals/:id', (req, res) => {
 
 app.post('/api/v1/mandals', (req, res) => {
   if (!state.currentUser) return res.status(401).json({ error: 'Unauthorized' });
-  const { name, baseUnitAmount, monthlyInterestRate, defaultMeetingDay, adminUnits } = req.body;
+  const {
+    name,
+    baseUnitAmount,
+    monthlyInterestRate,
+    defaultMeetingDay,
+    adminUnits,
+    isOngoing,
+    startedAt,
+    currentCycleNumber,
+    previousCollectedPool,
+    previousInterestEarned,
+    existingMembers,
+  } = req.body;
+
   const newId = `mandal-${state.mandals.length + 1}`;
   const code = 'MM-' + Math.random().toString(36).substring(2, 7).toUpperCase();
 
-  const mandal = {
-    id: newId,
-    name: name || 'New Bachat Mandal',
-    creatorUserId: state.currentUser.id,
-    baseUnitAmount: Number(baseUnitAmount) || 1000.0,
-    monthlyInterestRate: Number(monthlyInterestRate) || 1.5,
-    defaultMeetingDay: Number(defaultMeetingDay) || 10,
-    inviteCode: code,
-    status: 'ACTIVE',
-    totalUnits: Number(adminUnits) || 5,
-    memberCount: 1,
-    totalPoolCollected: 0.0,
-    totalActiveLoans: 0.0,
-    totalInterestEarned: 0.0,
-  };
+  const base = Number(baseUnitAmount) || 1000.0;
+  const rate = Number(monthlyInterestRate) || 1.5;
+  const day = Number(defaultMeetingDay) || 10;
+  const admUnits = Number(adminUnits) || 5;
+  const isOng = Boolean(isOngoing);
+  const cycleNum = isOng ? Number(currentCycleNumber) || 1 : 1;
+  const prevPool = isOng ? Number(previousCollectedPool) || 0.0 : 0.0;
+  const prevInterest = isOng ? Number(previousInterestEarned) || 0.0 : 0.0;
 
-  state.mandals.unshift(mandal);
-  state.members[newId] = [
+  let totalUnits = admUnits;
+  let memberCount = 1;
+  let totalActiveLoans = 0.0;
+
+  const membersList = [
     {
       id: `mem-${newId}-1`,
       mandalId: newId,
       userId: state.currentUser.id,
       name: `${state.currentUser.name} (Admin)`,
-      phoneNumber: state.currentUser.phoneNumber,
-      unitsCount: Number(adminUnits) || 5,
+      phoneNumber: state.currentUser.phoneNumber || '',
+      unitsCount: admUnits,
       role: 'ADMIN',
-      joinedAt: new Date().toISOString(),
+      joinedAt: startedAt || new Date().toISOString(),
       activeLoanPrincipal: 0.0,
     },
   ];
-  state.loans[newId] = [];
+
+  const loansList = [];
+  if (Array.isArray(existingMembers)) {
+    for (const em of existingMembers) {
+      const eName = (em.name || '').trim();
+      if (!eName) continue;
+      const eUnits = Number(em.unitsCount) || 1;
+      const eLoan = Number(em.activeLoanPrincipal) || 0.0;
+      const ePhone = (em.phoneNumber || '').trim();
+      const memId = `mem-${newId}-${membersList.length + 1}`;
+      membersList.push({
+        id: memId,
+        mandalId: newId,
+        userId: `user-ext-${newId}-${membersList.length}`,
+        name: eName,
+        phoneNumber: ePhone,
+        unitsCount: eUnits,
+        role: 'MEMBER',
+        joinedAt: startedAt || new Date().toISOString(),
+        activeLoanPrincipal: eLoan,
+      });
+      totalUnits += eUnits;
+      memberCount += 1;
+      if (eLoan > 0) {
+        totalActiveLoans += eLoan;
+        loansList.push({
+          id: `loan-${newId}-${loansList.length + 1}`,
+          mandalId: newId,
+          memberId: memId,
+          memberName: eName,
+          principalAmount: eLoan,
+          remainingPrincipal: eLoan,
+          monthlyInterestRate: rate,
+          disbursedDate: startedAt || new Date().toISOString(),
+          status: 'ACTIVE',
+        });
+      }
+    }
+  }
+
+  const mandal = {
+    id: newId,
+    name: name || 'New Bachat Mandal',
+    creatorUserId: state.currentUser.id,
+    baseUnitAmount: base,
+    monthlyInterestRate: rate,
+    defaultMeetingDay: day,
+    inviteCode: code,
+    status: 'ACTIVE',
+    totalUnits,
+    memberCount,
+    totalPoolCollected: prevPool,
+    totalActiveLoans,
+    totalInterestEarned: prevInterest,
+    isOngoing: isOng,
+    startedAt: startedAt || null,
+    currentCycleNumber: cycleNum,
+    previousCollectedPool: prevPool,
+    previousInterestEarned: prevInterest,
+  };
+
+  state.mandals.unshift(mandal);
+  state.members[newId] = membersList;
+  state.loans[newId] = loansList;
   state.cycles[newId] = {
-    id: `cycle-${newId}-1`,
+    id: `cycle-${newId}-${cycleNum}`,
     mandalId: newId,
-    cycleNumber: 1,
+    cycleNumber: cycleNum,
     scheduledDate: new Date(Date.now() + 15 * 86400000).toISOString(),
     multiplier: 1,
     status: 'OPEN',
-    totalExpected: (Number(adminUnits) || 5) * (Number(baseUnitAmount) || 1000),
+    totalExpected: totalUnits * base,
     totalCollected: 0.0,
-    notes: 'First meeting scheduled.',
+    notes: `Cycle ${cycleNum} collection.`,
   };
 
   res.status(201).json({ mandal });
+});
+
+// Add Existing Member to Mandal
+app.post('/api/v1/mandals/:id/members/add-existing', (req, res) => {
+  const mandalId = req.params.id;
+  const target = state.mandals.find((m) => m.id === mandalId);
+  if (!target) return res.status(404).json({ error: 'Mandal not found' });
+
+  const { name, phoneNumber, unitsCount, activeLoanPrincipal } = req.body;
+  const cleanName = (name || '').trim();
+  if (!cleanName) return res.status(400).json({ error: 'Member name is required.' });
+
+  const units = Number(unitsCount) || 1;
+  const loan = Number(activeLoanPrincipal) || 0.0;
+  const phone = (phoneNumber || '').trim();
+
+  if (!state.members[mandalId]) state.members[mandalId] = [];
+  const memList = state.members[mandalId];
+  const memId = `mem-${mandalId}-${memList.length + 1}`;
+
+  const newMem = {
+    id: memId,
+    mandalId,
+    userId: `user-ext-${mandalId}-${memList.length}`,
+    name: cleanName,
+    phoneNumber: phone,
+    unitsCount: units,
+    role: 'MEMBER',
+    joinedAt: new Date().toISOString(),
+    activeLoanPrincipal: loan,
+  };
+
+  memList.push(newMem);
+  target.totalUnits = (target.totalUnits || 0) + units;
+  target.memberCount = (target.memberCount || 0) + 1;
+
+  if (loan > 0) {
+    target.totalActiveLoans = (target.totalActiveLoans || 0) + loan;
+    if (!state.loans[mandalId]) state.loans[mandalId] = [];
+    state.loans[mandalId].push({
+      id: `loan-${mandalId}-${state.loans[mandalId].length + 1}`,
+      mandalId,
+      memberId: memId,
+      memberName: cleanName,
+      principalAmount: loan,
+      remainingPrincipal: loan,
+      monthlyInterestRate: target.monthlyInterestRate || 1.5,
+      disbursedDate: new Date().toISOString(),
+      status: 'ACTIVE',
+    });
+  }
+
+  res.status(201).json({ member: newMem });
 });
 
 // Join Mandal by Code (Approval Request Workflow)

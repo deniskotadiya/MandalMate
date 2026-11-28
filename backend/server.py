@@ -133,6 +133,83 @@ class MandalApiHandler(BaseHTTPRequestHandler):
         if path == "/api/v1/users/me":
             return self._send_json(200, {"user": state["current_user"]})
 
+        # Web Landing Page for Shared Mandal Link: GET /join?code=CODE
+        if path == "/join":
+            query = parse_qs(parsed.query)
+            code = query.get("code", [""])[0].strip().upper()
+            target = next((x for x in state["mandals"] if x["inviteCode"].strip().upper() == code), None)
+            m_name = target["name"] if target else "Bachat Mandal"
+            unit_amt = f"₹{target['baseUnitAmount']:,.0f}" if target else "₹1,000"
+            html = f"""<!DOCTYPE html>
+<html lang="gu">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Join {m_name} on MandalMate (મંડળમાટે)</title>
+    <style>
+        body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0E3B2E; color: #fff; margin: 0; padding: 20px; text-align: center; }}
+        .card {{ background: #fff; color: #1F2937; border-radius: 20px; padding: 32px 24px; max-width: 400px; margin: 30px auto; box-shadow: 0 12px 30px rgba(0,0,0,0.25); }}
+        .logo {{ width: 76px; height: 76px; background: #0E3B2E; border-radius: 50%; margin: 0 auto 16px; display: flex; align-items: center; justify-content: center; font-size: 34px; }}
+        h1 {{ font-size: 24px; margin: 0 0 6px; color: #0E3B2E; }}
+        .sub {{ font-size: 14px; color: #6B7280; margin: 0 0 18px; }}
+        .info-pill {{ display: inline-block; background: #E8F5E9; color: #0E3B2E; padding: 6px 14px; border-radius: 20px; font-weight: 600; font-size: 13px; margin-bottom: 20px; }}
+        .code-box {{ background: #F3F4F6; border: 2px dashed #0E3B2E; padding: 14px; border-radius: 12px; font-weight: bold; font-size: 22px; letter-spacing: 2px; color: #0E3B2E; margin-bottom: 24px; }}
+        .btn {{ display: block; width: 100%; box-sizing: border-box; background: #0E3B2E; color: #fff; text-decoration: none; padding: 14px; border-radius: 12px; font-weight: 600; font-size: 16px; margin-bottom: 12px; transition: 0.2s; }}
+        .btn-sec {{ background: #F3F4F6; color: #374151; border: 1px solid #D1D5DB; }}
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="logo">👥</div>
+        <h1>{m_name}</h1>
+        <div class="sub">બચત મંડળ આમંત્રણ (Mandal Invitation)</div>
+        <div class="info-pill">{unit_amt} / મહિને પ્રતિ નામ</div>
+        <div class="code-box">{code}</div>
+        <a class="btn" href="mandalmate://join?code={code}">Open in MandalMate App</a>
+        <a class="btn btn-sec" href="https://play.google.com/store/apps/details?id=com.example.mandal_mate">Get on Google Play Store</a>
+        <a class="btn btn-sec" href="https://apps.apple.com/app/mandalmate/id674000000">Get on App Store</a>
+    </div>
+    <script>
+        // Redirect into app automatically if opened on mobile device
+        if (/Android|iPhone|iPad/i.test(navigator.userAgent)) {{
+            setTimeout(function() {{
+                window.location.href = "mandalmate://join?code={code}";
+            }}, 300);
+        }}
+    </script>
+</body>
+</html>"""
+            payload = html.encode("utf-8")
+            self.send_response(200)
+            self._send_cors_headers()
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+            return
+
+        # 2a. Mandal Preview by Invite Code: GET /api/v1/mandals/preview?code=CODE
+        if path == "/api/v1/mandals/preview":
+            query = parse_qs(parsed.query)
+            code = query.get("code", [""])[0].strip().upper()
+            target = next((x for x in state["mandals"] if x["inviteCode"].strip().upper() == code), None)
+            if not target:
+                return self._send_json(404, {"error": f"Mandal not found with invite code '{code}'"})
+            return self._send_json(200, {
+                "mandal": {
+                    "id": target["id"],
+                    "name": target["name"],
+                    "baseUnitAmount": target["baseUnitAmount"],
+                    "monthlyInterestRate": target["monthlyInterestRate"],
+                    "defaultMeetingDay": target["defaultMeetingDay"],
+                    "totalUnits": target["totalUnits"],
+                    "memberCount": target["memberCount"],
+                    "inviteCode": target["inviteCode"],
+                    "isOngoing": target.get("isOngoing", False),
+                    "currentCycleNumber": target.get("currentCycleNumber", 1),
+                }
+            })
+
         # 2. My Mandals: GET /api/v1/mandals
         if path == "/api/v1/mandals":
             if not state["current_user"]:
@@ -662,8 +739,68 @@ class MandalApiHandler(BaseHTTPRequestHandler):
             day = int(body.get("defaultMeetingDay", 10))
             admin_units = int(body.get("adminUnits", 5))
 
+            is_ongoing = bool(body.get("isOngoing", False))
+            started_at = body.get("startedAt")
+            cycle_number = int(body.get("currentCycleNumber", 1))
+            prev_pool = float(body.get("previousCollectedPool", 0.0))
+            prev_interest = float(body.get("previousInterestEarned", 0.0))
+            existing_members = body.get("existingMembers", [])
+
             new_id = f"mandal-{len(state['mandals']) + 1}"
             code = "MM-" + "".join(random.choices(string.ascii_uppercase + string.digits, k=5))
+
+            total_units = admin_units
+            member_count = 1
+            total_active_loans = 0.0
+
+            admin_member = {
+                "id": f"mem-{new_id}-1",
+                "mandalId": new_id,
+                "userId": state["current_user"]["id"],
+                "name": state["current_user"]["name"] + " (Admin)",
+                "phoneNumber": state["current_user"]["phoneNumber"],
+                "unitsCount": admin_units,
+                "role": "ADMIN",
+                "joinedAt": started_at or (datetime.utcnow().isoformat() + "Z"),
+                "activeLoanPrincipal": 0.0,
+            }
+            members_list = [admin_member]
+            loans_list = []
+
+            for i, em in enumerate(existing_members):
+                m_name = em.get("name", "").strip()
+                m_phone = em.get("phoneNumber", "").strip()
+                m_units = int(em.get("unitsCount", 1))
+                m_loan = float(em.get("activeLoanPrincipal", 0.0))
+                if not m_name:
+                    continue
+                mem_id = f"mem-{new_id}-{i + 2}"
+                members_list.append({
+                    "id": mem_id,
+                    "mandalId": new_id,
+                    "userId": f"user-ext-{new_id}-{i}",
+                    "name": m_name,
+                    "phoneNumber": m_phone,
+                    "unitsCount": m_units,
+                    "role": "MEMBER",
+                    "joinedAt": started_at or (datetime.utcnow().isoformat() + "Z"),
+                    "activeLoanPrincipal": m_loan,
+                })
+                total_units += m_units
+                member_count += 1
+                if m_loan > 0:
+                    total_active_loans += m_loan
+                    loans_list.append({
+                        "id": f"loan-{new_id}-{len(loans_list) + 1}",
+                        "mandalId": new_id,
+                        "memberId": mem_id,
+                        "memberName": m_name,
+                        "originalPrincipal": m_loan,
+                        "remainingPrincipal": m_loan,
+                        "monthlyInterestRate": rate,
+                        "disbursedDate": started_at or (datetime.utcnow().isoformat() + "Z"),
+                        "status": "ACTIVE",
+                    })
 
             mandal = {
                 "id": new_id,
@@ -674,42 +811,86 @@ class MandalApiHandler(BaseHTTPRequestHandler):
                 "defaultMeetingDay": day,
                 "inviteCode": code,
                 "status": "ACTIVE",
-                "totalUnits": admin_units,
-                "memberCount": 1,
-                "totalPoolCollected": 0.0,
-                "totalActiveLoans": 0.0,
-                "totalInterestEarned": 0.0,
+                "totalUnits": total_units,
+                "memberCount": member_count,
+                "totalPoolCollected": prev_pool,
+                "totalActiveLoans": total_active_loans,
+                "totalInterestEarned": prev_interest,
+                "isOngoing": is_ongoing,
+                "startedAt": started_at,
+                "currentCycleNumber": cycle_number,
+                "previousCollectedPool": prev_pool,
+                "previousInterestEarned": prev_interest,
             }
             state["mandals"].insert(0, mandal)
-
-            # Add admin as first member
-            admin_member = {
-                "id": f"mem-{new_id}-1",
-                "mandalId": new_id,
-                "userId": state["current_user"]["id"],
-                "name": state["current_user"]["name"] + " (Admin)",
-                "phoneNumber": state["current_user"]["phoneNumber"],
-                "unitsCount": admin_units,
-                "role": "ADMIN",
-                "joinedAt": datetime.utcnow().isoformat() + "Z",
-                "activeLoanPrincipal": 0.0,
-            }
-            state["members"][new_id] = [admin_member]
-            state["loans"][new_id] = []
+            state["members"][new_id] = members_list
+            state["loans"][new_id] = loans_list
             state["cycles"][new_id] = {
-                "id": f"cycle-{new_id}-1",
+                "id": f"cycle-{new_id}-{cycle_number}",
                 "mandalId": new_id,
-                "cycleNumber": 1,
+                "cycleNumber": cycle_number,
                 "scheduledDate": (datetime.utcnow() + timedelta(days=15)).isoformat() + "Z",
                 "multiplier": 1,
                 "status": "OPEN",
-                "totalExpected": admin_units * base,
+                "totalExpected": total_units * base,
                 "totalCollected": 0.0,
-                "notes": "First meeting scheduled.",
+                "notes": f"Cycle {cycle_number} collection.",
             }
             save_db()
 
             return self._send_json(201, {"mandal": mandal})
+
+        # 6b. Add Existing Member: POST /api/v1/mandals/:id/members/add-existing
+        m = re.match(r"^/api/v1/mandals/([^/]+)/members/add-existing$", path)
+        if m:
+            mandal_id = m.group(1)
+            target = next((x for x in state["mandals"] if x["id"] == mandal_id), None)
+            if not target:
+                return self._send_json(404, {"error": "Mandal not found"})
+
+            name = body.get("name", "").strip()
+            phone = body.get("phoneNumber", "").strip()
+            units = int(body.get("unitsCount", 1))
+            loan = float(body.get("activeLoanPrincipal", 0.0))
+            loan_rate = float(body.get("monthlyInterestRate", target.get("monthlyInterestRate", 1.5)))
+
+            if not name:
+                return self._send_json(400, {"error": "Member name is required."})
+
+            mem_list = state["members"].setdefault(mandal_id, [])
+            mem_id = f"mem-{mandal_id}-{len(mem_list) + 1}"
+            new_mem = {
+                "id": mem_id,
+                "mandalId": mandal_id,
+                "userId": f"user-ext-{mandal_id}-{len(mem_list)}",
+                "name": name,
+                "phoneNumber": phone,
+                "unitsCount": units,
+                "role": "MEMBER",
+                "joinedAt": datetime.utcnow().isoformat() + "Z",
+                "activeLoanPrincipal": loan,
+            }
+            mem_list.append(new_mem)
+            target["totalUnits"] += units
+            target["memberCount"] += 1
+
+            if loan > 0:
+                target["totalActiveLoans"] += loan
+                loans_list = state["loans"].setdefault(mandal_id, [])
+                loans_list.append({
+                    "id": f"loan-{mandal_id}-{len(loans_list) + 1}",
+                    "mandalId": mandal_id,
+                    "memberId": mem_id,
+                    "memberName": name,
+                    "originalPrincipal": loan,
+                    "remainingPrincipal": loan,
+                    "monthlyInterestRate": loan_rate,
+                    "disbursedDate": datetime.utcnow().isoformat() + "Z",
+                    "status": "ACTIVE",
+                })
+
+            save_db()
+            return self._send_json(201, {"member": new_mem, "mandal": target})
 
         # 7. Join Mandal by Code (Approval Request Workflow)
         if path == "/api/v1/mandals/join-by-code":

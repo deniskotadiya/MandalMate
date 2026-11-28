@@ -12,6 +12,11 @@ class MandalModel {
   final double totalPoolCollected;
   final double totalActiveLoans;
   final double totalInterestEarned;
+  final bool isOngoing; // True if mandal was already running before joining app
+  final String? startedAt; // Creation / start date for ongoing mandals
+  final int currentCycleNumber;
+  final double previousCollectedPool;
+  final double previousInterestEarned;
 
   const MandalModel({
     required this.id,
@@ -27,6 +32,11 @@ class MandalModel {
     this.totalPoolCollected = 0.0,
     this.totalActiveLoans = 0.0,
     this.totalInterestEarned = 0.0,
+    this.isOngoing = false,
+    this.startedAt,
+    this.currentCycleNumber = 1,
+    this.previousCollectedPool = 0.0,
+    this.previousInterestEarned = 0.0,
   });
 
   double get cashInHand => (totalPoolCollected + totalInterestEarned) - totalActiveLoans;
@@ -46,6 +56,11 @@ class MandalModel {
       totalPoolCollected: (json['totalPoolCollected'] as num?)?.toDouble() ?? 0.0,
       totalActiveLoans: (json['totalActiveLoans'] as num?)?.toDouble() ?? 0.0,
       totalInterestEarned: (json['totalInterestEarned'] as num?)?.toDouble() ?? 0.0,
+      isOngoing: json['isOngoing'] as bool? ?? false,
+      startedAt: json['startedAt'] as String?,
+      currentCycleNumber: json['currentCycleNumber'] as int? ?? 1,
+      previousCollectedPool: (json['previousCollectedPool'] as num?)?.toDouble() ?? 0.0,
+      previousInterestEarned: (json['previousInterestEarned'] as num?)?.toDouble() ?? 0.0,
     );
   }
 
@@ -63,6 +78,11 @@ class MandalModel {
         'totalPoolCollected': totalPoolCollected,
         'totalActiveLoans': totalActiveLoans,
         'totalInterestEarned': totalInterestEarned,
+        'isOngoing': isOngoing,
+        'startedAt': startedAt,
+        'currentCycleNumber': currentCycleNumber,
+        'previousCollectedPool': previousCollectedPool,
+        'previousInterestEarned': previousInterestEarned,
       };
 
   MandalModel copyWith({
@@ -76,6 +96,11 @@ class MandalModel {
     double? totalActiveLoans,
     double? totalInterestEarned,
     String? status,
+    bool? isOngoing,
+    String? startedAt,
+    int? currentCycleNumber,
+    double? previousCollectedPool,
+    double? previousInterestEarned,
   }) {
     return MandalModel(
       id: id,
@@ -91,6 +116,11 @@ class MandalModel {
       totalPoolCollected: totalPoolCollected ?? this.totalPoolCollected,
       totalActiveLoans: totalActiveLoans ?? this.totalActiveLoans,
       totalInterestEarned: totalInterestEarned ?? this.totalInterestEarned,
+      isOngoing: isOngoing ?? this.isOngoing,
+      startedAt: startedAt ?? this.startedAt,
+      currentCycleNumber: currentCycleNumber ?? this.currentCycleNumber,
+      previousCollectedPool: previousCollectedPool ?? this.previousCollectedPool,
+      previousInterestEarned: previousInterestEarned ?? this.previousInterestEarned,
     );
   }
 }
