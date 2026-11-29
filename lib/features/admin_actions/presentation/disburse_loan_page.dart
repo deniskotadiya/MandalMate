@@ -6,6 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../data/repositories/repository_provider.dart';
 import '../../notifications/data/notifications_provider.dart';
 import '../../dashboard/presentation/mandal_home_page.dart';
+import 'repay_loan_page.dart';
 
 class DisburseLoanPage extends ConsumerStatefulWidget {
   const DisburseLoanPage({super.key, required this.mandalId});
@@ -21,6 +22,7 @@ class _DisburseLoanPageState extends ConsumerState<DisburseLoanPage> {
   final _amountController = TextEditingController(text: '30000');
   final _interestRateController = TextEditingController(text: '1.5');
   DateTime _disbursedDate = DateTime.now();
+  bool _deductUpfrontInterest = true;
   bool _isLoading = false;
 
   @override
@@ -42,20 +44,39 @@ class _DisburseLoanPageState extends ConsumerState<DisburseLoanPage> {
 
     try {
       final repo = ref.read(mandalRepositoryProvider);
+      final loanAmount = double.parse(_amountController.text.trim());
+      final rate = double.parse(_interestRateController.text.trim());
+      final upfrontInterest = _deductUpfrontInterest ? (loanAmount * (rate / 100.0)).roundToDouble() : 0.0;
+      final inHandCash = loanAmount - upfrontInterest;
+
       await repo.disburseLoan(
         mandalId: widget.mandalId,
         memberId: _selectedMemberId!,
-        amount: double.parse(_amountController.text.trim()),
-        monthlyInterestRate: double.parse(_interestRateController.text.trim()),
+        amount: loanAmount,
+        monthlyInterestRate: rate,
         disbursedDate: _disbursedDate,
+        deductUpfrontInterest: _deductUpfrontInterest,
+        upfrontInterestDeducted: upfrontInterest,
+        netDisbursedAmount: inHandCash,
       );
+
+      final msg = _deductUpfrontInterest
+          ? '💰 Loan of ₹${loanAmount.toInt()} disbursed (₹${upfrontInterest.toInt()} 1st mo. interest deducted. ₹${inHandCash.toInt()} cash given in hand).'
+          : '💰 Loan of ₹${loanAmount.toInt()} disbursed at $rate% monthly interest.';
 
       ref.read(notificationsProvider.notifier).addNotification(
         mandalId: widget.mandalId,
         title: '💰 New Loan Disbursed',
-        message: 'A loan of ₹${_amountController.text.trim()} was disbursed at ${_interestRateController.text.trim()}% monthly interest.',
+        message: msg,
         type: 'LOAN_DISBURSED',
       );
+
+      // Invalidate providers to ensure MandalHome and Passbook reflect updated loan data immediately
+      ref.invalidate(mandalDetailsProvider(widget.mandalId));
+      ref.invalidate(mandalMembersProvider(widget.mandalId));
+      ref.invalidate(currentCycleProvider(widget.mandalId));
+      ref.invalidate(myDuesProvider(widget.mandalId));
+      ref.invalidate(activeLoansProvider(widget.mandalId));
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -96,6 +117,8 @@ class _DisburseLoanPageState extends ConsumerState<DisburseLoanPage> {
     final loanAmount = double.tryParse(_amountController.text) ?? 0.0;
     final interestRate = double.tryParse(_interestRateController.text) ?? mandal.monthlyInterestRate;
     final monthlyInterest = loanAmount * (interestRate / 100.0);
+    final upfrontInterest = _deductUpfrontInterest ? monthlyInterest : 0.0;
+    final inHandCash = loanAmount - upfrontInterest;
 
     return Scaffold(
       appBar: AppBar(
@@ -204,7 +227,31 @@ class _DisburseLoanPageState extends ConsumerState<DisburseLoanPage> {
               ),
               const SizedBox(height: 16),
 
-              // Monthly Interest Live Preview Card
+              // Upfront Interest Switch Tile
+              Card(
+                margin: EdgeInsets.zero,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  side: BorderSide(color: Colors.grey.shade300),
+                ),
+                child: SwitchListTile(
+                  secondary: const Icon(Icons.content_cut, color: AppTheme.primaryGreen),
+                  title: const Text(
+                    'Deduct 1st Month Interest Upfront (કપાત વ્યાજ)',
+                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                  ),
+                  subtitle: const Text(
+                    'Member receives net cash after deducting 1st month interest. Full loan principal is assigned to borrower.',
+                    style: TextStyle(fontSize: 11, color: AppTheme.textMuted),
+                  ),
+                  value: _deductUpfrontInterest,
+                  onChanged: (val) => setState(() => _deductUpfrontInterest = val),
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // Dynamic Calculation Breakdown Card
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
@@ -213,21 +260,88 @@ class _DisburseLoanPageState extends ConsumerState<DisburseLoanPage> {
                   border: Border.all(color: AppTheme.accentGold.withOpacity(0.5)),
                 ),
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    const Row(
                       children: [
-                        const Text('Monthly Interest to Pay:', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                        Icon(Icons.calculate_outlined, color: AppTheme.accentGold, size: 20),
+                        SizedBox(width: 8),
                         Text(
-                          '₹${monthlyInterest.toInt()} / month',
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.accentGold),
+                          'Disbursement Calculation (નાણાકીય હિસાબ):',
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppTheme.textDark),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'As per Mandal rules: When borrower partially repays principal, monthly interest automatically drops to 1.5% of the remaining balance.',
-                      style: TextStyle(fontSize: 11, color: AppTheme.textDark),
+                    const Divider(height: 20),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Expanded(
+                          child: Text('Loan Principal Assigned (લોનની રકમ):', style: TextStyle(fontSize: 13)),
+                        ),
+                        Text(
+                          '₹${loanAmount.toInt()}',
+                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    if (_deductUpfrontInterest) ...[
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Text('1st Mo. Upfront Interest ($interestRate% કપાત):', style: const TextStyle(fontSize: 13, color: AppTheme.alertRed)),
+                          ),
+                          Text(
+                            '- ₹${upfrontInterest.toInt()}',
+                            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppTheme.alertRed),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                    ],
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Expanded(
+                          child: Text('Monthly Interest Rate:', style: TextStyle(fontSize: 13)),
+                        ),
+                        Text(
+                          '$interestRate% per month',
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                        ),
+                      ],
+                    ),
+                    const Divider(height: 20),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'Cash Handed to Member (રોકડા આપવાની રકમ):',
+                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppTheme.primaryGreen),
+                          ),
+                        ),
+                        Text(
+                          '₹${inHandCash.toInt()}',
+                          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppTheme.primaryGreen),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.7),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        _deductUpfrontInterest
+                            ? '💡 હિસાબ: સભ્યને હાથમાં ₹${inHandCash.toInt()} રોકડા અપાશે. સભ્યના ખાતે પૂરા ₹${loanAmount.toInt()} લોન તરીકે લખાશે. પ્રથમ મહિનાનું વ્યાજ (₹${upfrontInterest.toInt()}) કપાત થઈ ગયેલ હોવાથી, આજના મંડળમાં સભ્યએ આ લોનનું વ્યાજ ભરવાનું રહેશે નહીં. આવતા મહિનાથી બાકી મુદ્દલ પર ૧.૫% લેખે વ્યાજ શરૂ થશે.'
+                            : '💡 હિસાબ: સભ્યને પૂરા ₹${loanAmount.toInt()} હાથમાં અપાશે. સભ્યના ખાતે ₹${loanAmount.toInt()} લોન તરીકે લખાશે. આવતા મહિનાથી ૧.૫% લેખે વ્યાજ શરૂ થશે.',
+                        style: const TextStyle(fontSize: 11, color: AppTheme.textDark, height: 1.4),
+                      ),
                     ),
                   ],
                 ),

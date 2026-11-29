@@ -531,7 +531,13 @@ class RemoteMandalRepository implements MandalRepository {
     required double amount,
     required double monthlyInterestRate,
     required DateTime disbursedDate,
+    bool deductUpfrontInterest = true,
+    double? upfrontInterestDeducted,
+    double? netDisbursedAmount,
   }) async {
+    final upfront = upfrontInterestDeducted ?? (deductUpfrontInterest ? (amount * (monthlyInterestRate / 100.0)).roundToDouble() : 0.0);
+    final inHand = netDisbursedAmount ?? (amount - upfront);
+
     final res = await apiClient.dio.post(
       ApiEndpoints.disburseLoan(mandalId),
       data: {
@@ -539,6 +545,9 @@ class RemoteMandalRepository implements MandalRepository {
         'amount': amount,
         'monthlyInterestRate': monthlyInterestRate,
         'disbursedDate': disbursedDate.toIso8601String(),
+        'deductUpfrontInterest': deductUpfrontInterest,
+        'upfrontInterestDeducted': upfront,
+        'netDisbursedAmount': inHand,
       },
     );
     return LoanModel.fromJson(res.data['loan'] as Map<String, dynamic>);

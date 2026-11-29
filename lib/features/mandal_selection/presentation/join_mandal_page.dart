@@ -217,8 +217,8 @@ class _JoinMandalPageState extends ConsumerState<JoinMandalPage> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final requestsAsync = ref.watch(myJoinRequestsProvider);
     final units = int.tryParse(_unitsController.text) ?? 1;
-    final baseAmount = (_previewData?['baseUnitAmount'] as num?)?.toDouble() ?? 1000.0;
-    final totalMonthly = units * baseAmount;
+    final baseAmount = (_previewData?['baseUnitAmount'] as num?)?.toDouble();
+    final totalMonthly = baseAmount != null ? units * baseAmount : null;
 
     return Scaffold(
       appBar: AppBar(
@@ -382,7 +382,7 @@ class _JoinMandalPageState extends ConsumerState<JoinMandalPage> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceAround,
                               children: [
-                                _previewItem('Per Unit', '₹${baseAmount.toInt()}/mo'),
+                                _previewItem('Per Unit', '₹${(baseAmount ?? 0).toInt()}/mo'),
                                 _previewItem('Interest', '${_previewData!['monthlyInterestRate'] ?? 1.5}%'),
                                 _previewItem('Meeting Day', '${_previewData!['defaultMeetingDay'] ?? 10}th'),
                                 _previewItem('Members', '${_previewData!['memberCount'] ?? 0}'),
@@ -445,10 +445,35 @@ class _JoinMandalPageState extends ConsumerState<JoinMandalPage> {
                             color: isDark ? const Color(0xFF334155) : const Color(0xFFF1F5F9),
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: Text(
-                            'Monthly: ₹${totalMonthly.toInt()}',
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                          ),
+                          child: totalMonthly != null
+                              ? Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      'Monthly: ₹${totalMonthly.toInt()}',
+                                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                    ),
+                                    Text(
+                                      '₹${baseAmount!.toInt()} × $units ${units == 1 ? 'Unit' : 'Units'}',
+                                      style: const TextStyle(fontSize: 11, color: AppTheme.textMuted),
+                                    ),
+                                  ],
+                                )
+                              : Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      '$units ${units == 1 ? 'Unit' : 'Units'} (નામ)',
+                                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                    ),
+                                    const Text(
+                                      'Monthly rate set by Mandal',
+                                      style: TextStyle(fontSize: 11, color: AppTheme.textMuted),
+                                    ),
+                                  ],
+                                ),
                         ),
                       ),
                     ],
@@ -591,7 +616,7 @@ class _JoinMandalPageState extends ConsumerState<JoinMandalPage> {
                             ),
                             const SizedBox(height: 6),
                             Text(
-                              'Requested: ${req.unitsCount} Units (₹${(req.unitsCount * 1000).toInt()}/mo)',
+                              'Requested: ${req.unitsCount} ${req.unitsCount == 1 ? 'Unit' : 'Units'} (નામ)',
                               style: TextStyle(
                                 fontSize: 13,
                                 color: isDark ? Colors.white70 : AppTheme.textDark,
@@ -603,9 +628,10 @@ class _JoinMandalPageState extends ConsumerState<JoinMandalPage> {
                                 alignment: Alignment.centerRight,
                                 child: TextButton.icon(
                                   onPressed: () {
-                                    _codeController.text = req.mandalId == 'mandal-1' ? 'FRIENDS-2026' : 'PATEL-2026';
                                     _unitsController.text = req.unitsCount.toString();
-                                    _lookupCode(_codeController.text);
+                                    if (_codeController.text.trim().isNotEmpty) {
+                                      _lookupCode(_codeController.text.trim());
+                                    }
                                   },
                                   icon: const Icon(Icons.refresh, size: 16),
                                   label: const Text('Resend Request'),

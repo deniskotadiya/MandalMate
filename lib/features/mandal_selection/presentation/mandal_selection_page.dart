@@ -38,7 +38,7 @@ class _MandalSelectionPageState extends ConsumerState<MandalSelectionPage> {
     final themeMode = ref.watch(themeModeProvider);
     final unreadCount = ref.watch(unreadNotificationsCountProvider);
     final isDark = themeMode == ThemeMode.dark;
-    final currentUserId = authState.user?.id ?? 'user-denis';
+    final currentUserId = authState.user?.id ?? '';
 
     return Scaffold(
       appBar: AppBar(
@@ -581,7 +581,7 @@ class _MandalSelectionPageState extends ConsumerState<MandalSelectionPage> {
           )
         else
           ...memberMandals.map((mandal) {
-            final isCreator = mandal.creatorUserId == (authState.user?.id ?? 'user-denis');
+            final isCreator = mandal.creatorUserId == (authState.user?.id ?? '');
             return Card(
               margin: const EdgeInsets.only(bottom: 12),
               child: InkWell(

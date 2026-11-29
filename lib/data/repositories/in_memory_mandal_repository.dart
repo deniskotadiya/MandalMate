@@ -138,195 +138,33 @@ class InMemoryMandalRepository implements MandalRepository {
   // Set of already registered phone numbers across the app
   final Set<String> _registeredPhoneNumbers = {};
 
-  final List<MandalModel> _mandals = [
-    const MandalModel(
-      id: 'mandal-1',
-      name: 'Friends Bachat Mandal',
-      creatorUserId: 'user-denis',
-      baseUnitAmount: 1000.0,
-      monthlyInterestRate: 1.5,
-      defaultMeetingDay: 10,
-      inviteCode: 'FRIENDS-2026',
-      status: 'ACTIVE',
-      totalUnits: 25,
-      memberCount: 8,
-      totalPoolCollected: 350000.0,
-      totalActiveLoans: 120000.0,
-      totalInterestEarned: 28500.0,
-    ),
-    const MandalModel(
-      id: 'mandal-2',
-      name: 'Sahyog Mitra Mandal',
-      creatorUserId: 'user-rajesh',
-      baseUnitAmount: 1000.0,
-      monthlyInterestRate: 1.5,
-      defaultMeetingDay: 5,
-      inviteCode: 'SAHYOG-8821',
-      status: 'ACTIVE',
-      totalUnits: 40,
-      memberCount: 15,
-      totalPoolCollected: 480000.0,
-      totalActiveLoans: 200000.0,
-      totalInterestEarned: 45000.0,
-    ),
-  ];
-
-  final Map<String, List<MemberModel>> _members = {
-    'mandal-1': [
-      const MemberModel(
-        id: 'mem-1',
-        mandalId: 'mandal-1',
-        userId: 'user-denis',
-        name: 'Denis Patel (Admin)',
-        phoneNumber: '+91 98765 43210',
-        unitsCount: 5, // Denis has 5 names
-        role: 'ADMIN',
-        activeLoanPrincipal: 20000.0,
-        totalContributed: 65000.0,
-      ),
-      const MemberModel(
-        id: 'mem-2',
-        mandalId: 'mandal-1',
-        userId: 'user-bhavin',
-        name: 'Bhavin Shah',
-        phoneNumber: '+91 98222 11111',
-        unitsCount: 3,
-        role: 'MEMBER',
-        activeLoanPrincipal: 50000.0,
-        totalContributed: 39000.0,
-      ),
-      const MemberModel(
-        id: 'mem-3',
-        mandalId: 'mandal-1',
-        userId: 'user-chirag',
-        name: 'Chirag Desai',
-        phoneNumber: '+91 98333 22222',
-        unitsCount: 4,
-        role: 'MEMBER',
-        activeLoanPrincipal: 0.0,
-        totalContributed: 52000.0,
-      ),
-      const MemberModel(
-        id: 'mem-4',
-        mandalId: 'mandal-1',
-        userId: 'user-amit',
-        name: 'Amit Prajapati',
-        phoneNumber: '+91 98444 33333',
-        unitsCount: 2,
-        role: 'MEMBER',
-        activeLoanPrincipal: 50000.0,
-        totalContributed: 26000.0,
-      ),
-    ],
-    'mandal-2': [
-      const MemberModel(
-        id: 'mem-21',
-        mandalId: 'mandal-2',
-        userId: 'user-rajesh',
-        name: 'Rajesh Bhai (Admin)',
-        phoneNumber: '+91 98111 00000',
-        unitsCount: 4,
-        role: 'ADMIN',
-      ),
-      const MemberModel(
-        id: 'mem-22',
-        mandalId: 'mandal-2',
-        userId: 'user-denis',
-        name: 'Denis Patel',
-        phoneNumber: '+91 98765 43210',
-        unitsCount: 2, // Denis is just member with 2 units here
-        role: 'MEMBER',
-      ),
-    ],
-  };
-
-  final Map<String, CycleModel> _cycles = {
-    'mandal-1': CycleModel(
-      id: 'cyc-1',
-      mandalId: 'mandal-1',
-      cycleNumber: 14,
-      year: 2026,
-      month: 12,
-      meetingDate: DateTime(2026, 12, 10),
-      multiplier: 1,
-      status: 'OPEN',
-      notes: null,
-    ),
-    'mandal-2': CycleModel(
-      id: 'cyc-2',
-      mandalId: 'mandal-2',
-      cycleNumber: 8,
-      year: 2026,
-      month: 12,
-      meetingDate: DateTime(2026, 12, 5),
-      multiplier: 1,
-      status: 'OPEN',
-      notes: null,
-    ),
-  };
-
-  final Map<String, List<LoanModel>> _loans = {
-    'mandal-1': [
-      LoanModel(
-        id: 'loan-1',
-        mandalId: 'mandal-1',
-        memberId: 'mem-1',
-        memberName: 'Denis Patel',
-        originalPrincipal: 40000.0,
-        remainingPrincipal: 20000.0,
-        monthlyInterestRate: 1.5,
-        disbursedDate: DateTime(2026, 8, 10),
-        status: 'ACTIVE',
-        totalInterestPaid: 2100.0,
-      ),
-      LoanModel(
-        id: 'loan-2',
-        mandalId: 'mandal-1',
-        memberId: 'mem-2',
-        memberName: 'Bhavin Shah',
-        originalPrincipal: 50000.0,
-        remainingPrincipal: 50000.0,
-        monthlyInterestRate: 1.5,
-        disbursedDate: DateTime(2026, 10, 10),
-        status: 'ACTIVE',
-        totalInterestPaid: 1500.0,
-      ),
-      LoanModel(
-        id: 'loan-3',
-        mandalId: 'mandal-1',
-        memberId: 'mem-4',
-        memberName: 'Amit Prajapati',
-        originalPrincipal: 50000.0,
-        remainingPrincipal: 50000.0,
-        monthlyInterestRate: 1.5,
-        disbursedDate: DateTime(2026, 11, 10),
-        status: 'ACTIVE',
-        totalInterestPaid: 750.0,
-      ),
-    ],
-  };
-
+  final List<MandalModel> _mandals = [];
+  final Map<String, List<MemberModel>> _members = {};
+  final Map<String, CycleModel> _cycles = {};
+  final Map<String, List<LoanModel>> _loans = {};
   final List<PaymentModel> _payments = [];
 
   @override
   Future<UserModel> requestOtp(String phoneNumber) async {
     await Future.delayed(const Duration(milliseconds: 300));
+    final id = 'user-${phoneNumber.replaceAll(RegExp(r'\D'), '')}';
     return UserModel(
-      id: 'user-denis',
-      email: 'denis@example.com',
+      id: id,
+      email: '$id@mandalmate.com',
       phoneNumber: phoneNumber,
-      name: 'Denis Patel',
+      name: 'User ${phoneNumber.length >= 4 ? phoneNumber.substring(phoneNumber.length - 4) : ''}',
     );
   }
 
   @override
   Future<UserModel> verifyOtp(String phoneNumber, String otp) async {
     await Future.delayed(const Duration(milliseconds: 400));
+    final id = 'user-${phoneNumber.replaceAll(RegExp(r'\D'), '')}';
     _currentUser = UserModel(
-      id: 'user-denis',
-      email: 'denis@example.com',
+      id: id,
+      email: '$id@mandalmate.com',
       phoneNumber: phoneNumber,
-      name: 'Denis Patel',
+      name: 'User ${phoneNumber.length >= 4 ? phoneNumber.substring(phoneNumber.length - 4) : ''}',
     );
     return _currentUser!;
   }
@@ -837,10 +675,16 @@ class InMemoryMandalRepository implements MandalRepository {
     required double amount,
     required double monthlyInterestRate,
     required DateTime disbursedDate,
+    bool deductUpfrontInterest = true,
+    double? upfrontInterestDeducted,
+    double? netDisbursedAmount,
   }) async {
     await Future.delayed(const Duration(milliseconds: 400));
     final memberList = _members[mandalId] ?? [];
     final member = memberList.firstWhere((m) => m.id == memberId);
+
+    final upfront = upfrontInterestDeducted ?? (deductUpfrontInterest ? (amount * (monthlyInterestRate / 100.0)).roundToDouble() : 0.0);
+    final inHand = netDisbursedAmount ?? (amount - upfront);
 
     final loan = LoanModel(
       id: 'loan-${DateTime.now().millisecondsSinceEpoch}',
@@ -852,6 +696,9 @@ class InMemoryMandalRepository implements MandalRepository {
       monthlyInterestRate: monthlyInterestRate,
       disbursedDate: disbursedDate,
       status: 'ACTIVE',
+      deductUpfrontInterest: deductUpfrontInterest,
+      upfrontInterestDeducted: upfront,
+      netDisbursedAmount: inHand,
     );
 
     final list = _loans[mandalId] ?? [];
@@ -866,12 +713,13 @@ class InMemoryMandalRepository implements MandalRepository {
       );
     }
 
-    // Update mandal totalActiveLoans
+    // Update mandal totalActiveLoans and totalInterestEarned
     final mIdx = _mandals.indexWhere((m) => m.id == mandalId);
     if (mIdx != -1) {
       final cur = _mandals[mIdx];
       _mandals[mIdx] = cur.copyWith(
         totalActiveLoans: cur.totalActiveLoans + amount,
+        totalInterestEarned: cur.totalInterestEarned + upfront,
       );
     }
 
@@ -920,15 +768,17 @@ class InMemoryMandalRepository implements MandalRepository {
     final members = _members[mandalId] ?? [];
     final currentMember = members.firstWhere(
       (m) => m.userId == _currentUser?.id,
-      orElse: () => members.isNotEmpty ? members.first : const MemberModel(
-        id: 'fallback',
-        mandalId: 'mandal-1',
-        userId: 'user-denis',
-        name: 'Denis Patel',
-        phoneNumber: '+91 98765 43210',
-        unitsCount: 5,
-        role: 'ADMIN',
-      ),
+      orElse: () => members.isNotEmpty
+          ? members.first
+          : const MemberModel(
+              id: 'fallback',
+              mandalId: '',
+              userId: '',
+              name: 'Member',
+              phoneNumber: '',
+              unitsCount: 1,
+              role: 'MEMBER',
+            ),
     );
 
     final cycle = await getCurrentCycle(mandalId);

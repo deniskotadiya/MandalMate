@@ -24,13 +24,16 @@ class CycleModel {
   bool get isDoubleMonth => multiplier >= 2;
 
   factory CycleModel.fromJson(Map<String, dynamic> json) {
+    final dateStr = (json['meetingDate'] ?? json['scheduledDate']) as String? ?? DateTime.now().toIso8601String();
+    final parsedDate = DateTime.parse(dateStr);
+
     return CycleModel(
-      id: json['id'] as String,
-      mandalId: json['mandalId'] as String,
-      cycleNumber: json['cycleNumber'] as int,
-      year: json['year'] as int,
-      month: json['month'] as int,
-      meetingDate: DateTime.parse(json['meetingDate'] as String),
+      id: json['id'] as String? ?? 'cycle-1',
+      mandalId: json['mandalId'] as String? ?? '',
+      cycleNumber: json['cycleNumber'] as int? ?? 1,
+      year: json['year'] as int? ?? parsedDate.year,
+      month: json['month'] as int? ?? parsedDate.month,
+      meetingDate: parsedDate,
       multiplier: json['multiplier'] as int? ?? 1,
       status: json['status'] as String? ?? 'OPEN',
       notes: json['notes'] as String?,

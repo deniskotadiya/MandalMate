@@ -6,9 +6,11 @@ import '../../../core/theme/app_theme.dart';
 import '../../../data/models/member_model.dart';
 import '../../../data/models/mandal_model.dart';
 import '../../../data/models/cycle_model.dart';
+import '../../../data/models/loan_model.dart';
 import '../../../data/repositories/repository_provider.dart';
 import '../../dashboard/presentation/mandal_home_page.dart';
 import '../../notifications/data/notifications_provider.dart';
+import 'repay_loan_page.dart';
 
 class RecordPaymentPage extends ConsumerStatefulWidget {
   const RecordPaymentPage({
@@ -49,13 +51,21 @@ class _RecordPaymentPageState extends ConsumerState<RecordPaymentPage> {
     super.dispose();
   }
 
-  void _onMemberSelected(MemberModel member, MandalModel mandal, CycleModel cycle) {
+  void _onMemberSelected(MemberModel member, MandalModel mandal, CycleModel cycle, List<LoanModel> allLoans) {
     setState(() {
       _selectedMemberId = member.id;
       final expectedContribution = member.unitsCount * mandal.baseUnitAmount * cycle.multiplier;
       _contributionController.text = expectedContribution.toInt().toString();
 
-      if (member.activeLoanPrincipal > 0) {
+      final memberLoans = allLoans.where((l) => l.memberId == member.id && l.status == 'ACTIVE').toList();
+      // Exclude loans disbursed in the current cycle that had upfront interest deducted
+      final chargeableLoans = memberLoans.where((l) => !(l.deductUpfrontInterest && l.disbursedCycleNumber == cycle.cycleNumber)).toList();
+
+      if (chargeableLoans.isNotEmpty) {
+        final monthlyInterest = chargeableLoans.fold<double>(0.0, (s, l) => s + l.currentMonthlyInterest);
+        _interestController.text = monthlyInterest.toInt().toString();
+      } else if (member.activeLoanPrincipal > 0 && memberLoans.isEmpty) {
+        // Legacy ongoing balance
         final monthlyInterest = member.activeLoanPrincipal * (mandal.monthlyInterestRate / 100);
         _interestController.text = monthlyInterest.toInt().toString();
       } else {
@@ -94,6 +104,13 @@ class _RecordPaymentPageState extends ConsumerState<RecordPaymentPage> {
         type: 'PAYMENT_COLLECTED',
       );
 
+      // Invalidate providers to ensure MandalHome and Passbook reflect updated payment data immediately
+      ref.invalidate(mandalDetailsProvider(widget.mandalId));
+      ref.invalidate(mandalMembersProvider(widget.mandalId));
+      ref.invalidate(currentCycleProvider(widget.mandalId));
+      ref.invalidate(myDuesProvider(widget.mandalId));
+      ref.invalidate(activeLoansProvider(widget.mandalId));
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -120,6 +137,7 @@ class _RecordPaymentPageState extends ConsumerState<RecordPaymentPage> {
     final mandalAsync = ref.watch(mandalDetailsProvider(widget.mandalId));
     final membersAsync = ref.watch(mandalMembersProvider(widget.mandalId));
     final cycleAsync = ref.watch(currentCycleProvider(widget.mandalId));
+    final loansAsync = ref.watch(activeLoansProvider(widget.mandalId));
 
     if (mandalAsync.isLoading || membersAsync.isLoading || cycleAsync.isLoading) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
@@ -128,11 +146,12 @@ class _RecordPaymentPageState extends ConsumerState<RecordPaymentPage> {
     final mandal = mandalAsync.value!;
     final members = membersAsync.value ?? [];
     final cycle = cycleAsync.value!;
+    final allLoans = loansAsync.value ?? [];
 
     // Auto select first or preselected member
     if (_selectedMemberId == null && members.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        _onMemberSelected(members.first, mandal, cycle);
+        _onMemberSelected(members.first, mandal, cycle, allLoans);
       });
     }
 
@@ -148,6 +167,9 @@ class _RecordPaymentPageState extends ConsumerState<RecordPaymentPage> {
         role: 'MEMBER',
       ),
     );
+
+    final memberLoans = allLoans.where((l) => l.memberId == selectedMember.id && l.status == 'ACTIVE').toList();
+    final upfrontLoansThisCycle = memberLoans.where((l) => l.deductUpfrontInterest && l.disbursedCycleNumber == cycle.cycleNumber).toList();
 
     return Scaffold(
       appBar: AppBar(
@@ -177,7 +199,7 @@ class _RecordPaymentPageState extends ConsumerState<RecordPaymentPage> {
                 onChanged: (id) {
                   if (id != null) {
                     final m = members.firstWhere((x) => x.id == id);
-                    _onMemberSelected(m, mandal, cycle);
+                    _onMemberSelected(m, mandal, cycle, allLoans);
                   }
                 },
                 decoration: const InputDecoration(
@@ -211,6 +233,30 @@ class _RecordPaymentPageState extends ConsumerState<RecordPaymentPage> {
                 ),
               ),
               const SizedBox(height: 20),
+
+              if (upfrontLoansThisCycle.isNotEmpty) ...[
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.blue.shade50,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: Colors.blue.shade200),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.check_circle_outline, color: Colors.blue, size: 20),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'આ મહિનાનું કપાત વ્યાજ (₹${upfrontLoansThisCycle.fold<double>(0.0, (s, l) => s + l.upfrontInterestDeducted).toInt()}) લોન આપતી વખતે જ જમા થઈ ગયેલ છે. આ મીટીંગમાં વ્યાજ ભરવાનું રહેશે નહીં.',
+                          style: TextStyle(fontSize: 12, color: Colors.blue.shade900, height: 1.3),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
 
               // Monthly Contribution
               TextFormField(

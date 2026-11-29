@@ -164,6 +164,19 @@ class _RepayLoanPageState extends ConsumerState<RepayLoanPage> {
                             ),
                           ],
                         ),
+                        if (selectedLoan.deductUpfrontInterest && selectedLoan.upfrontInterestDeducted > 0) ...[
+                          const SizedBox(height: 4),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Text('Original / In-Hand Cash:', style: TextStyle(fontSize: 12, color: AppTheme.textMuted)),
+                              Text(
+                                '₹${selectedLoan.originalPrincipal.toInt()} (In-Hand: ₹${selectedLoan.inHandAmount.toInt()})',
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                              ),
+                            ],
+                          ),
+                        ],
                         const SizedBox(height: 4),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,

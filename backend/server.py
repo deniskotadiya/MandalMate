@@ -245,11 +245,15 @@ class MandalApiHandler(BaseHTTPRequestHandler):
             if cycle:
                 return self._send_json(200, {"cycle": cycle})
             # Generate default cycle if not exists
+            now = datetime.utcnow()
             new_cycle = {
                 "id": f"cycle-{mandal_id}-1",
                 "mandalId": mandal_id,
                 "cycleNumber": 1,
-                "scheduledDate": datetime.utcnow().isoformat() + "Z",
+                "year": now.year,
+                "month": now.month,
+                "meetingDate": now.isoformat() + "Z",
+                "scheduledDate": now.isoformat() + "Z",
                 "multiplier": 1,
                 "status": "OPEN",
                 "totalExpected": 25000.0,
@@ -291,21 +295,45 @@ class MandalApiHandler(BaseHTTPRequestHandler):
             all_loans = state["loans"].get(mandal_id, [])
             user_loans = [l for l in all_loans if current_member and l["memberId"] == current_member["id"]]
 
-            # Calculate interest strictly 1.5% on remaining principal
-            total_interest = sum(l["remainingPrincipal"] * (l["monthlyInterestRate"] / 100.0) for l in user_loans)
+            # Calculate interest strictly on remaining principal
+            # If loan was disbursed in the current cycle with upfront interest deducted,
+            # interest for this cycle was already paid upfront!
+            current_cycle_num = cycle.get("cycleNumber", 1) if cycle else 1
+            chargeable_loans = [
+                l for l in user_loans
+                if not (l.get("deductUpfrontInterest", True) and l.get("disbursedCycleNumber") == current_cycle_num)
+            ]
+            total_interest = sum(l["remainingPrincipal"] * (l["monthlyInterestRate"] / 100.0) for l in chargeable_loans)
             contribution = units * base_amount * multiplier
+
+            # Payment history for this member in this mandal
+            member_payments = []
+            for cycle_id, p_list in state.get("payments", {}).items():
+                for p in p_list:
+                    if p.get("mandalId") == mandal_id and current_member and p.get("memberId") == current_member["id"]:
+                        p_copy = dict(p)
+                        if "paidAt" in p_copy and "recordedAt" not in p_copy:
+                            p_copy["recordedAt"] = p_copy["paidAt"]
+                        member_payments.append(p_copy)
 
             dues = {
                 "mandalId": mandal_id,
                 "memberId": current_member["id"] if current_member else "",
+                "memberName": current_member["name"] if current_member else "Member",
                 "unitsCount": units,
+                "baseAmount": base_amount,
                 "baseAmountPerUnit": base_amount,
                 "multiplier": multiplier,
                 "contributionDue": contribution,
                 "loanInterestDue": total_interest,
+                "totalLoanInterestDue": total_interest,
+                "totalDueThisMonth": contribution + total_interest,
                 "activeLoans": user_loans,
+                "paymentHistory": member_payments,
                 "nextMeetingDate": cycle.get("scheduledDate", "2026-12-10T00:00:00.000Z"),
                 "meetingNotice": cycle.get("notes"),
+                "isDoubleMonth": multiplier >= 2,
+                "hasPaidThisMonth": False,
             }
             return self._send_json(200, {"dues": dues})
 
@@ -850,11 +878,16 @@ class MandalApiHandler(BaseHTTPRequestHandler):
             state["mandals"].insert(0, mandal)
             state["members"][new_id] = members_list
             state["loans"][new_id] = loans_list
+            now = datetime.utcnow()
+            meeting_date = (now + timedelta(days=15)).isoformat() + "Z"
             state["cycles"][new_id] = {
                 "id": f"cycle-{new_id}-{cycle_number}",
                 "mandalId": new_id,
                 "cycleNumber": cycle_number,
-                "scheduledDate": (datetime.utcnow() + timedelta(days=15)).isoformat() + "Z",
+                "year": now.year,
+                "month": now.month,
+                "meetingDate": meeting_date,
+                "scheduledDate": meeting_date,
                 "multiplier": 1,
                 "status": "OPEN",
                 "totalExpected": total_units * base,
@@ -1083,6 +1116,7 @@ class MandalApiHandler(BaseHTTPRequestHandler):
             if cycle:
                 cycle["totalCollected"] += (contrib + interest)
 
+            save_db()
             return self._send_json(201, {"payment": payment})
 
         # 9. Disburse Loan: POST /api/v1/mandals/:id/loans/disburse
@@ -1093,6 +1127,12 @@ class MandalApiHandler(BaseHTTPRequestHandler):
             amount = float(body.get("amount", 0.0))
             rate = float(body.get("monthlyInterestRate", 1.5))
             date_str = body.get("disbursedDate", datetime.utcnow().isoformat() + "Z")
+            deduct_upfront = bool(body.get("deductUpfrontInterest", True))
+            upfront_interest = round(amount * (rate / 100.0), 2) if deduct_upfront else 0.0
+            net_disbursed = round(amount - upfront_interest, 2)
+
+            cycle = state["cycles"].get(mandal_id)
+            current_cycle_num = cycle.get("cycleNumber", 1) if cycle else 1
 
             members = state["members"].get(mandal_id, [])
             mem = next((x for x in members if x["id"] == mem_id), None)
@@ -1102,6 +1142,11 @@ class MandalApiHandler(BaseHTTPRequestHandler):
             mandal = next((x for x in state["mandals"] if x["id"] == mandal_id), None)
             if mandal:
                 mandal["totalActiveLoans"] += amount
+                if deduct_upfront:
+                    mandal["totalInterestEarned"] += upfront_interest
+
+            if deduct_upfront and cycle:
+                cycle["totalCollected"] = cycle.get("totalCollected", 0.0) + upfront_interest
 
             loan = {
                 "id": f"loan-{len(state['loans'].get(mandal_id, [])) + 1}",
@@ -1112,10 +1157,16 @@ class MandalApiHandler(BaseHTTPRequestHandler):
                 "remainingPrincipal": amount,
                 "monthlyInterestRate": rate,
                 "disbursedDate": date_str,
+                "deductUpfrontInterest": deduct_upfront,
+                "upfrontInterestDeducted": upfront_interest,
+                "netDisbursedAmount": net_disbursed,
+                "disbursedCycleNumber": current_cycle_num,
                 "status": "ACTIVE",
             }
             state["loans"].setdefault(mandal_id, []).append(loan)
+            save_db()
 
+            print(f"[LOAN] Disbursed: ₹{amount} to {mem['name'] if mem else mem_id} (Upfront interest: ₹{upfront_interest}, In-hand: ₹{net_disbursed})")
             return self._send_json(201, {"loan": loan})
 
         # 10. Repay Loan: POST /api/v1/mandals/:id/loans/:loanId/repay
@@ -1145,6 +1196,7 @@ class MandalApiHandler(BaseHTTPRequestHandler):
             if mem:
                 mem["activeLoanPrincipal"] = max(0.0, mem.get("activeLoanPrincipal", 0.0) - principal_repaid)
 
+            save_db()
             return self._send_json(200, {"loan": loan})
 
         return self._send_json(404, {"error": f"POST Route {path} not found"})

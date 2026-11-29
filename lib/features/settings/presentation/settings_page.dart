@@ -5,6 +5,7 @@ import '../../../core/localization/app_language.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/theme_provider.dart';
+import '../../../data/repositories/repository_provider.dart';
 import '../../auth/presentation/auth_controller.dart';
 
 class SettingsPage extends ConsumerWidget {
@@ -265,6 +266,22 @@ class SettingsPage extends ConsumerWidget {
                   trailing: const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey),
                   onTap: () => context.push('/onboarding'),
                 ),
+                const Divider(height: 1),
+
+                // Backend Server URL Setting
+                ListTile(
+                  leading: const Icon(Icons.dns_outlined, color: AppTheme.primaryGreen),
+                  title: const Text(
+                    'Backend Server URL (સર્વર IP)',
+                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+                  ),
+                  subtitle: Text(
+                    ref.watch(apiClientProvider).currentBaseUrl,
+                    style: const TextStyle(fontSize: 12, color: AppTheme.textMuted),
+                  ),
+                  trailing: const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey),
+                  onTap: () => _showChangeServerUrlDialog(context, ref),
+                ),
               ],
             ),
           ),
@@ -485,6 +502,86 @@ class SettingsPage extends ConsumerWidget {
               ],
             );
           },
+        );
+      },
+    );
+  }
+
+  void _showChangeServerUrlDialog(BuildContext context, WidgetRef ref) {
+    final client = ref.read(apiClientProvider);
+    final controller = TextEditingController(text: client.currentBaseUrl);
+
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return AlertDialog(
+          title: const Row(
+            children: [
+              Icon(Icons.dns_outlined, color: AppTheme.primaryGreen, size: 22),
+              SizedBox(width: 8),
+              Text('Server URL (સર્વર IP)', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Configure the IP address of your machine running the backend server.',
+                style: TextStyle(fontSize: 12, color: AppTheme.textMuted),
+              ),
+              const SizedBox(height: 14),
+              TextFormField(
+                controller: controller,
+                decoration: const InputDecoration(
+                  labelText: 'Base URL',
+                  prefixIcon: Icon(Icons.link),
+                  isDense: true,
+                ),
+              ),
+              const SizedBox(height: 12),
+              const Text('Quick Presets:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                children: [
+                  ActionChip(
+                    label: const Text('Wi-Fi (192.168.1.4)', style: TextStyle(fontSize: 11)),
+                    onPressed: () => controller.text = 'http://192.168.1.4:3000/api/v1',
+                  ),
+                  ActionChip(
+                    label: const Text('USB (127.0.0.1)', style: TextStyle(fontSize: 11)),
+                    onPressed: () => controller.text = 'http://127.0.0.1:3000/api/v1',
+                  ),
+                ],
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                final newUrl = controller.text.trim();
+                if (newUrl.isNotEmpty) {
+                  await client.setBaseUrl(newUrl);
+                  if (ctx.mounted) Navigator.pop(ctx);
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        backgroundColor: AppTheme.primaryGreen,
+                        content: Text('Server URL updated to $newUrl!'),
+                      ),
+                    );
+                  }
+                }
+              },
+              child: const Text('Save'),
+            ),
+          ],
         );
       },
     );

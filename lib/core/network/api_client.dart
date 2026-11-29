@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'api_endpoints.dart';
@@ -22,9 +23,20 @@ class ApiClient {
   final FlutterSecureStorage _storage = const FlutterSecureStorage();
 
   void _initInterceptors() {
+    _storage.read(key: 'custom_base_url').then((custom) {
+      if (custom != null && custom.isNotEmpty) {
+        dio.options.baseUrl = custom;
+      }
+    });
+
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
+          final customUrl = await _storage.read(key: 'custom_base_url');
+          if (customUrl != null && customUrl.isNotEmpty && options.baseUrl != customUrl) {
+            options.baseUrl = customUrl;
+            dio.options.baseUrl = customUrl;
+          }
           final token = await _storage.read(key: 'auth_token');
           if (token != null && token.isNotEmpty) {
             options.headers['Authorization'] = 'Bearer $token';
@@ -33,7 +45,11 @@ class ApiClient {
         },
         onError: (DioException error, handler) async {
           final isConnError = error.type == DioExceptionType.connectionError ||
-              error.type == DioExceptionType.connectionTimeout;
+              error.type == DioExceptionType.connectionTimeout ||
+              error.error is SocketException ||
+              error.message?.toLowerCase().contains('socketexception') == true ||
+              error.message?.toLowerCase().contains('no route to host') == true ||
+              error.message?.toLowerCase().contains('connection refused') == true;
           final alreadyRetried =
               error.requestOptions.extra['candidate_retried'] == true;
 
@@ -45,7 +61,7 @@ class ApiClient {
                 final retryDio = Dio(
                   BaseOptions(
                     baseUrl: candidate,
-                    connectTimeout: const Duration(seconds: 4),
+                    connectTimeout: const Duration(seconds: 3),
                     receiveTimeout: const Duration(seconds: 4),
                     headers: error.requestOptions.headers,
                   ),
@@ -90,4 +106,14 @@ class ApiClient {
   Future<String?> getAuthToken() async {
     return await _storage.read(key: 'auth_token');
   }
+
+  Future<void> setBaseUrl(String url) async {
+    final clean = url.trim();
+    if (clean.isNotEmpty) {
+      dio.options.baseUrl = clean;
+      await _storage.write(key: 'custom_base_url', value: clean);
+    }
+  }
+
+  String get currentBaseUrl => dio.options.baseUrl;
 }

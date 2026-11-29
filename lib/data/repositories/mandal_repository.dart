@@ -122,6 +122,9 @@ abstract class MandalRepository {
     required double amount,
     required double monthlyInterestRate,
     required DateTime disbursedDate,
+    bool deductUpfrontInterest = true,
+    double? upfrontInterestDeducted,
+    double? netDisbursedAmount,
   });
   Future<LoanModel> repayLoan({
     required String mandalId,

@@ -107,7 +107,7 @@ class _MandalHomePageState extends ConsumerState<MandalHomePage> with SingleTick
 
     return mandalAsync.when(
       data: (mandal) {
-        final currentUserId = authState.user?.id ?? 'user-denis';
+        final currentUserId = authState.user?.id ?? '';
         final members = membersAsync.value ?? [];
         final currentUserMember = members.firstWhere(
           (m) => m.userId == currentUserId,
@@ -274,10 +274,12 @@ class _MandalHomePageState extends ConsumerState<MandalHomePage> with SingleTick
     final dateFormat = DateFormat('dd MMM yyyy');
     final meetingDateStr = cycle != null ? dateFormat.format(cycle.meetingDate) : 'Pending';
 
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(16),
-      children: [
+    return RefreshIndicator(
+      onRefresh: _refreshAll,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        children: [
         // Meeting Notice & Alert Banner
         if (cycle != null && (cycle.isDoubleMonth || (cycle.notes != null && cycle.notes!.isNotEmpty)))
           Container(
@@ -706,8 +708,9 @@ class _MandalHomePageState extends ConsumerState<MandalHomePage> with SingleTick
           );
         }),
       ],
-    );
-  }
+    ),
+  );
+}
 
   // ================= MEMBER PASSBOOK VIEW =================
   Widget _buildMemberView(
@@ -724,10 +727,12 @@ class _MandalHomePageState extends ConsumerState<MandalHomePage> with SingleTick
     final dateFormat = DateFormat('dd MMMM yyyy');
     final meetingDateStr = dateFormat.format(dues.nextMeetingDate);
 
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(16),
-      children: [
+    return RefreshIndicator(
+      onRefresh: _refreshAll,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        children: [
         // Meeting Notice / Double submission banner
         if (dues.isDoubleMonth || (dues.meetingNotice != null && dues.meetingNotice!.isNotEmpty))
           Container(
@@ -1005,6 +1010,29 @@ class _MandalHomePageState extends ConsumerState<MandalHomePage> with SingleTick
                         ),
                       ],
                     ),
+                    if (loan.deductUpfrontInterest && loan.upfrontInterestDeducted > 0) ...[
+                      const SizedBox(height: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: AppTheme.lightGreen,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text(
+                              'In-Hand Received (રોકડા મળેલ):',
+                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.primaryGreen),
+                            ),
+                            Text(
+                              '₹${loan.inHandAmount.toInt()} (₹${loan.upfrontInterestDeducted.toInt()} કપાત)',
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.primaryGreen),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 8),
                     Wrap(
                       alignment: WrapAlignment.spaceBetween,
@@ -1049,38 +1077,45 @@ class _MandalHomePageState extends ConsumerState<MandalHomePage> with SingleTick
         ),
         const SizedBox(height: 8),
 
-        Card(
-          child: Column(
-            children: [
-              _ledgerItem(
-                date: '10 Nov 2026',
-                title: 'Cycle #13 Contribution',
-                amount: '₹5,000',
-                mode: 'CASH',
-                isSuccess: true,
+        if (dues.paymentHistory.isEmpty)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  Icon(Icons.receipt_long_outlined, color: Colors.grey.shade400, size: 24),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Text(
+                      'No payment history yet (કોઈ જમા રસીદ નથી). Receipts will appear here once dues are recorded.',
+                      style: TextStyle(fontSize: 13, color: AppTheme.textMuted),
+                    ),
+                  ),
+                ],
               ),
-              const Divider(height: 1),
-              _ledgerItem(
-                date: '10 Nov 2026',
-                title: 'Loan Interest (1.5%)',
-                amount: '₹300',
-                mode: 'CASH',
-                isSuccess: true,
-              ),
-              const Divider(height: 1),
-              _ledgerItem(
-                date: '10 Oct 2026',
-                title: 'Cycle #12 Contribution',
-                amount: '₹5,000',
-                mode: 'CASH',
-                isSuccess: true,
-              ),
-            ],
+            ),
+          )
+        else
+          Card(
+            child: Column(
+              children: [
+                for (int i = 0; i < dues.paymentHistory.length; i++) ...[
+                  if (i > 0) const Divider(height: 1),
+                  _ledgerItem(
+                    date: DateFormat('dd MMM yyyy').format(dues.paymentHistory[i].recordedAt),
+                    title: 'Payment Received (${dues.paymentHistory[i].unitsCount} Unit${dues.paymentHistory[i].unitsCount == 1 ? '' : 's'})',
+                    amount: '₹${dues.paymentHistory[i].totalPaid.toInt()}',
+                    mode: dues.paymentHistory[i].paymentMode,
+                    isSuccess: true,
+                  ),
+                ],
+              ],
+            ),
           ),
-        ),
       ],
-    );
-  }
+    ),
+  );
+}
 
   Widget _ruleRow({
     required IconData icon,
