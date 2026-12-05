@@ -1,2 +1,3 @@
-# MandalMate Backend
-# Uses Python 3 standard library (zero third-party dependencies required!)
+# MandalMate Backend Dependencies
+# Installed automatically by Render during build (`pip install -r requirements.txt`)
+psycopg2-binary>=2.9.9

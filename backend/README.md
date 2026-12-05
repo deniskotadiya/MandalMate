@@ -1,140 +1,62 @@
 # 🚀 MandalMate Backend REST API Server
 
-This folder contains the complete, ready-to-run REST API server for the **MandalMate** Gujarati Bachat Mandal Flutter app.
+This folder contains the REST API server for the **MandalMate** Gujarati Bachat Mandal Flutter app.
+
+It automatically uses **Neon PostgreSQL** when `DATABASE_URL` is set (production/cloud), or falls back to local `db.json` for offline testing.
 
 ---
 
-## 💡 What is an API? (For Beginners)
+## 🌐 Free Cloud Deployment (Neon Database + Render Server)
 
-Think of the Flutter App as a **customer sitting at a restaurant table**, and the Database as the **kitchen where the food (data) is stored**. 
+You do **not** need to buy a domain name. Render automatically gives you a free `https://` URL (for example: `https://mandalmate-api.onrender.com`).
 
-The **API (Application Programming Interface)** is the **waiter**:
-1. When you create a Mandal or record a cash payment on your phone, the Flutter app sends an order (HTTP Request) to the API.
-2. The API checks the business rules (e.g., *1.5% interest rate only on remaining principal*, *₹1,000 per name*, *strictly offline cash*).
-3. The API saves the data and brings back a confirmation response (JSON) to the app.
+### Step 1: Create Your Free Neon Database
+1. Sign up at [https://neon.tech](https://neon.tech) (no credit card required).
+2. Create a project (e.g. `mandalmate`) and copy the **Connection string** (`DATABASE_URL`).
 
----
+### Step 2: Push Code to GitHub
+Push your updated repository to GitHub (`main` branch).
 
-## ⚡ Option 1: Instant Python Server (NO Installation Required!)
+### Step 3: Deploy Backend on Render (Gets You Your Free Base URL)
+1. Go to [https://render.com](https://render.com) and sign in with **GitHub**.
+2. Click **New +** -> **Web Service** and select your **`MandalMate`** repository.
+   *(Or click **New +** -> **Blueprint** to auto-load `render.yaml` from the repository root.)*
+3. If configuring manually as a **Web Service**, enter:
+   - **Name:** `mandalmate-api`
+   - **Root Directory:** `backend`
+   - **Runtime:** `Python 3`
+   - **Build Command:** `pip install -r requirements.txt`
+   - **Start Command:** `python3 server.py`
+   - **Instance Type:** `Free`
+4. Add **Environment Variables**:
+   - `DATABASE_URL` = *(paste your Neon PostgreSQL connection string)*
+   - `JWT_SECRET` = *(any long random secret string, or auto-generated via Blueprint)*
+5. Click **Create Web Service** and wait ~2 minutes.
+6. Copy your new live URL from the top of Render (e.g. `https://mandalmate-api.onrender.com`).
+7. Test `https://mandalmate-api.onrender.com/health` in your browser — you should see `"status": "online"` and `"storage": "postgresql"`.
 
-Every Mac, Linux, and Windows PC has Python 3 installed. This server uses Python's standard library, so **you do not need to install anything!**
-
-### How to Run:
-1. Open your Terminal.
-2. Navigate to this `backend` folder:
-   ```bash
-   cd /Users/squareinfosoft/StudioProjects/MandalMate_Starter/mandal-mate/backend
-   ```
-3. Start the server:
-   ```bash
-   python3 server.py
-   ```
-4. You will see:
-   ```
-   ======================================================================
-    🚀 MANDALMATE REST API SERVER STARTED
-   ======================================================================
-    • Local URL:        http://localhost:3000/api/v1
-    • Android Emulator: http://10.0.2.2:3000/api/v1
-    • Health Check:     http://localhost:3000/health
-    • Rule 1:           ₹1,000 / unit contribution
-    • Rule 2:           1.5% interest on remaining loan principal
-    • Rule 3:           CASH-ONLY offline group collections
-    • Rule 4:           Final pool settlement divided per share unit
-   ======================================================================
-   ```
-5. Open your web browser and visit `http://localhost:3000/health` to confirm it is live!
-
----
-
-## 📦 Option 2: Node.js & Express Server
-
-If you prefer Node.js or want to deploy to cloud providers (Render, Railway, Heroku):
-
-1. Install dependencies:
-   ```bash
-   cd backend
-   npm install
-   ```
-2. Start the server:
-   ```bash
-   npm start
-   ```
-
----
-
-## 📱 How to Connect Flutter App to this API
-
-Your Flutter app is already 100% coded to talk to these exact API endpoints!
-
-### Step 1: Open `lib/data/repositories/repository_provider.dart`
-Change line 8 from `false` to `true`:
+### Step 4: Connect Your Flutter App to the Live URL
+Open `lib/core/network/api_endpoints.dart` and update `defaultBaseUrl` (or pass `--dart-define=API_BASE_URL=https://mandalmate-api.onrender.com/api/v1` when building):
 ```dart
-// Switch to true when your backend server is up and running!
-const bool kUseRemoteApi = true;
+static const String baseUrl = String.fromEnvironment(
+  'API_BASE_URL',
+  defaultValue: 'https://mandalmate-api.onrender.com/api/v1',
+);
 ```
 
-### Step 2: Set the Base URL in `lib/core/network/api_endpoints.dart`
-- **If testing on Android Emulator**:
-  ```dart
-  static const String baseUrl = 'http://10.0.2.2:3000/api/v1';
-  ```
-  *(Android Emulator uses `10.0.2.2` to refer to your computer's `localhost`)*
-- **If testing on iOS Simulator / macOS / Web**:
-  ```dart
-  static const String baseUrl = 'http://localhost:3000/api/v1';
-  ```
-- **If testing on a physical Android phone or iPhone connected to same Wi-Fi**:
-  Find your Mac's local IP address (e.g. `192.168.1.15`) in *System Settings -> Wi-Fi -> Details*, then write:
-  ```dart
-  static const String baseUrl = 'http://192.168.1.15:3000/api/v1';
-  ```
+> **Tip about Render Free Tier Sleep:** Render's free web service sleeps after 15 minutes of inactivity and takes ~50 seconds to wake up on the next request. `ApiClient` is already configured with a 60-second timeout for this, and you can optionally create a free HTTP monitor at [https://uptimerobot.com](https://uptimerobot.com) pinging your `/health` URL every 10–14 minutes.
 
 ---
 
-## 🌐 Free Cloud Deployment (So Friends Can Access from Anywhere)
+## 💻 Local Development & Tests
 
-You can host this backend online completely for free:
+Run the server locally (uses `backend/db.json`, or set `DATABASE_URL` in `backend/.env` to test against Neon):
+```bash
+cd backend
+python3 server.py
+```
 
-### Deploy to Render.com (Recommended - 5 Minutes)
-1. Push this project to GitHub.
-2. Go to [https://render.com](https://render.com) and sign in with GitHub.
-3. Click **New +** -> **Web Service**.
-4. Select your repository.
-5. In settings:
-   - **Root Directory**: `backend`
-   - **Environment**: `Node` (or `Python 3`)
-   - **Build Command**: `npm install` (or leave empty for Python)
-   - **Start Command**: `npm start` (or `python3 server.py`)
-6. Click **Create Web Service**.
-7. Render will give you a public URL (e.g., `https://mandalmate-api.onrender.com`).
-8. Paste that URL into `lib/core/network/api_endpoints.dart`:
-   ```dart
-   static const String baseUrl = 'https://mandalmate-api.onrender.com/api/v1';
-   ```
-Now your friends can install the app anywhere in the world and access the live backend!
-
----
-
-## 📋 API Endpoints Reference
-
-| Method | Endpoint | Purpose |
-|---|---|---|
-| `POST` | `/api/v1/auth/request-otp` | Request OTP for mobile login |
-| `POST` | `/api/v1/auth/verify-otp` | Verify OTP & receive JWT token |
-| `GET` | `/api/v1/users/me` | Get current logged-in user profile |
-| `POST` | `/api/v1/users/check-phone` | Check if phone number is already registered |
-| `POST` | `/api/v1/users/change-phone/verify` | Verify & update phone number |
-| `GET` | `/api/v1/mandals` | Get all mandals for user (Admin & Member) |
-| `POST` | `/api/v1/mandals` | Create new Mandal with admin units & interest rate |
-| `POST` | `/api/v1/mandals/join-by-code` | Join existing Mandal using 6-character code |
-| `GET` | `/api/v1/mandals/:id` | Get details, pool totals & stats of a Mandal |
-| `GET` | `/api/v1/mandals/:id/members` | Get member list with names/units count |
-| `GET` | `/api/v1/mandals/:id/cycles/current`| Get active monthly collection cycle & notes |
-| `PATCH`| `/api/v1/mandals/:id/cycles/:cId/reschedule` | Change meeting date or activate 2x double month |
-| `POST` | `/api/v1/mandals/:id/cycles/:cId/record-payment` | Admin records cash contribution/loan interest |
-| `GET` | `/api/v1/mandals/:id/loans` | Get active loans list |
-| `POST` | `/api/v1/mandals/:id/loans/disburse` | Disburse new loan to member |
-| `POST` | `/api/v1/mandals/:id/loans/:lId/repay` | Repay loan principal (interest drops immediately) |
-| `GET` | `/api/v1/mandals/:id/my-dues` | Member's personal monthly dues & interest calculation |
-| `GET` | `/api/v1/mandals/:id/settlement-preview` | 3-5 year final settlement payout per unit |
+Run the backend test suite:
+```bash
+PYTHONPATH=backend python3 -m unittest discover -s backend/tests -v
+```

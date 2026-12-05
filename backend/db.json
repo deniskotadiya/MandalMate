@@ -8,22 +8,116 @@
       "phoneNumber": "+91 98765 43210",
       "role": "MEMBER",
       "authProvider": "google"
+    },
+    "ravi.patel@example.com": {
+      "id": "user-885051",
+      "name": "Ravi Patel",
+      "email": "ravi.patel@example.com",
+      "password": "RaviTest123",
+      "role": "MEMBER",
+      "phoneNumber": "+91 98765 43211"
     }
   },
   "current_user": {
-    "id": "user-google-828597",
-    "name": "QA Account",
-    "email": "squaretest0104@gmail.com",
-    "phoneNumber": "+91 98765 43210",
+    "id": "user-885051",
+    "name": "Ravi Patel",
+    "email": "ravi.patel@example.com",
+    "phoneNumber": "+91 98765 43211",
     "role": "MEMBER"
   },
   "join_requests": [],
   "registered_phones": [
-    "+91 98765 43210"
+    "+91 98765 43210",
+    "+91 98765 43211"
   ],
-  "mandals": [],
-  "members": {},
-  "cycles": {},
-  "loans": {},
-  "payments": {}
+  "mandals": [
+    {
+      "id": "mandal-1",
+      "name": "2",
+      "creatorUserId": "user-885051",
+      "baseUnitAmount": 1000.0,
+      "monthlyInterestRate": 1.5,
+      "defaultMeetingDay": 10,
+      "inviteCode": "MM-A656S",
+      "status": "ACTIVE",
+      "totalUnits": 1,
+      "memberCount": 1,
+      "totalPoolCollected": 1000.0,
+      "totalActiveLoans": 30000.0,
+      "totalInterestEarned": 450.0,
+      "isOngoing": false,
+      "startedAt": null,
+      "currentCycleNumber": 1,
+      "previousCollectedPool": 0.0,
+      "previousInterestEarned": 0.0
+    }
+  ],
+  "members": {
+    "mandal-1": [
+      {
+        "id": "mem-mandal-1-1",
+        "mandalId": "mandal-1",
+        "userId": "user-885051",
+        "name": "Ravi Patel (Admin)",
+        "phoneNumber": "+91 98765 43211",
+        "unitsCount": 1,
+        "role": "ADMIN",
+        "joinedAt": "2026-12-01T04:47:38.162524Z",
+        "activeLoanPrincipal": 30000.0
+      }
+    ]
+  },
+  "cycles": {
+    "mandal-1": {
+      "id": "cycle-mandal-1-1",
+      "mandalId": "mandal-1",
+      "cycleNumber": 1,
+      "year": 2026,
+      "month": 12,
+      "meetingDate": "2026-12-16T04:47:38.163871Z",
+      "scheduledDate": "2026-12-16T04:47:38.163871Z",
+      "multiplier": 1,
+      "status": "OPEN",
+      "totalExpected": 1000.0,
+      "totalCollected": 1450.0,
+      "notes": "Cycle 1 collection."
+    }
+  },
+  "loans": {
+    "mandal-1": [
+      {
+        "id": "loan-1",
+        "mandalId": "mandal-1",
+        "memberId": "mem-mandal-1-1",
+        "memberName": "Ravi Patel (Admin)",
+        "originalPrincipal": 30000.0,
+        "remainingPrincipal": 30000.0,
+        "monthlyInterestRate": 1.5,
+        "disbursedDate": "2026-12-01T10:41:07.305635",
+        "deductUpfrontInterest": true,
+        "upfrontInterestDeducted": 450.0,
+        "netDisbursedAmount": 29550.0,
+        "disbursedCycleNumber": 1,
+        "status": "ACTIVE"
+      }
+    ]
+  },
+  "payments": {
+    "cycle-mandal-1-1": [
+      {
+        "id": "pay-1",
+        "mandalId": "mandal-1",
+        "cycleId": "cycle-mandal-1-1",
+        "memberId": "mem-mandal-1-1",
+        "memberName": "Ravi Patel (Admin)",
+        "contributionAmount": 1000.0,
+        "loanInterestAmount": 0.0,
+        "loanPrincipalRepaid": 0.0,
+        "paymentMode": "CASH",
+        "paidAt": "2026-12-01T05:00:39.546862Z",
+        "status": "CONFIRMED",
+        "remarks": null
+      }
+    ]
+  }
 }

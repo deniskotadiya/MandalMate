@@ -4,12 +4,18 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'api_endpoints.dart';
 
 class ApiClient {
+  final Dio dio;
+  final FlutterSecureStorage _storage = const FlutterSecureStorage();
+  final bool _hasExplicitBaseUrl;
+  String? _sessionCandidateUrl;
+
   ApiClient({String? baseUrl})
-      : dio = Dio(
+      : _hasExplicitBaseUrl = baseUrl != null,
+        dio = Dio(
           BaseOptions(
             baseUrl: baseUrl ?? ApiEndpoints.baseUrl,
-            connectTimeout: const Duration(seconds: 15),
-            receiveTimeout: const Duration(seconds: 20),
+            connectTimeout: const Duration(seconds: 60),
+            receiveTimeout: const Duration(seconds: 60),
             headers: {
               'Content-Type': 'application/json',
               'Accept': 'application/json',
@@ -19,23 +25,24 @@ class ApiClient {
     _initInterceptors();
   }
 
-  final Dio dio;
-  final FlutterSecureStorage _storage = const FlutterSecureStorage();
-
   void _initInterceptors() {
-    _storage.read(key: 'custom_base_url').then((custom) {
-      if (custom != null && custom.isNotEmpty) {
-        dio.options.baseUrl = custom;
-      }
-    });
+    if (!_hasExplicitBaseUrl) {
+      _storage.read(key: 'custom_base_url').then((custom) {
+        if (_shouldUseCustomUrl(custom)) {
+          dio.options.baseUrl = custom!;
+        }
+      });
+    }
 
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
-          final customUrl = await _storage.read(key: 'custom_base_url');
-          if (customUrl != null && customUrl.isNotEmpty && options.baseUrl != customUrl) {
-            options.baseUrl = customUrl;
-            dio.options.baseUrl = customUrl;
+          if (!_hasExplicitBaseUrl && _sessionCandidateUrl == null) {
+            final customUrl = await _storage.read(key: 'custom_base_url');
+            if (_shouldUseCustomUrl(customUrl) && options.baseUrl != customUrl) {
+              options.baseUrl = customUrl!;
+              dio.options.baseUrl = customUrl;
+            }
           }
           final token = await _storage.read(key: 'auth_token');
           if (token != null && token.isNotEmpty) {
@@ -52,9 +59,11 @@ class ApiClient {
               error.message?.toLowerCase().contains('connection refused') == true;
           final alreadyRetried =
               error.requestOptions.extra['candidate_retried'] == true;
+          final reqScheme =
+              Uri.tryParse(error.requestOptions.baseUrl)?.scheme.toLowerCase();
 
-          if (isConnError && !alreadyRetried) {
-            final currentBase = dio.options.baseUrl;
+          if (isConnError && !alreadyRetried && reqScheme != 'https') {
+            final currentBase = error.requestOptions.baseUrl;
             for (final candidate in ApiEndpoints.candidateBaseUrls) {
               if (candidate == currentBase) continue;
               try {
@@ -81,6 +90,7 @@ class ApiClient {
                 );
 
                 // Succeeded! Lock in candidate as current baseUrl for future calls
+                _sessionCandidateUrl = candidate;
                 dio.options.baseUrl = candidate;
                 return handler.resolve(response);
               } catch (_) {
@@ -93,6 +103,24 @@ class ApiClient {
         },
       ),
     );
+  }
+
+  bool _shouldUseCustomUrl(String? customUrl) {
+    if (customUrl == null || customUrl.isEmpty) return false;
+    final defaultIsHttps =
+        Uri.tryParse(ApiEndpoints.baseUrl)?.scheme.toLowerCase() == 'https';
+    final customScheme = Uri.tryParse(customUrl)?.scheme.toLowerCase();
+    // Ignore stale local http:// overrides when the app is configured for production HTTPS
+    if (defaultIsHttps && customScheme != 'https') {
+      return false;
+    }
+    return true;
+  }
+
+  Future<void> resetBaseUrl() async {
+    _sessionCandidateUrl = null;
+    dio.options.baseUrl = ApiEndpoints.baseUrl;
+    await _storage.delete(key: 'custom_base_url');
   }
 
   Future<void> saveAuthToken(String token) async {
@@ -110,6 +138,7 @@ class ApiClient {
   Future<void> setBaseUrl(String url) async {
     final clean = url.trim();
     if (clean.isNotEmpty) {
+      _sessionCandidateUrl = clean;
       dio.options.baseUrl = clean;
       await _storage.write(key: 'custom_base_url', value: clean);
     }
